@@ -510,6 +510,18 @@
                         </a>
                     </li>
                     <li class="sidebar-nav-item">
+                        <a href="classes.html" class="sidebar-nav-link">
+                            <span class="sidebar-nav-icon"><i class="fa-solid fa-school"></i></span>
+                            <span class="sidebar-nav-text">Quản lý lớp học</span>
+                        </a>
+                    </li>
+                    <li class="sidebar-nav-item">
+                        <a href="schedule.html" class="sidebar-nav-link">
+                            <span class="sidebar-nav-icon"><i class="fa-solid fa-calendar-days"></i></span>
+                            <span class="sidebar-nav-text">Lịch Quét</span>
+                        </a>
+                    </li>
+                    <li class="sidebar-nav-item">
                         <a href="cameras.html" class="sidebar-nav-link">
                             <span class="sidebar-nav-icon"><i class="fa-solid fa-video"></i></span>
                             <span class="sidebar-nav-text">Quản lý camera</span>
@@ -574,11 +586,11 @@
 
                         <!-- Bên phải: Tất cả các nút hành động trên cùng 1 hàng -->
                         <div class="page-actions" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                            <button id="btnOpenScheduleModal" class="btn btn-secondary" type="button" onclick="window.openScheduleModal && window.openScheduleModal()"
-                                style="height: 38px; padding: 0 14px; font-size: 0.85rem; font-weight: 600;"
-                                title="Cài đặt lịch quét điểm danh tự động toàn trường">
-                                <i class="fa-solid fa-clock"></i> Đặt Lịch Quét
-                            </button>
+                            <a href="schedule.html" id="btnOpenScheduleModal" class="btn btn-secondary"
+                                style="height: 38px; padding: 0 14px; font-size: 0.85rem; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; text-decoration: none;"
+                                title="Chuyển đến trang Lịch Quét để cấu hình chu kỳ và ca quét">
+                                <i class="fa-solid fa-calendar-days"></i> Đặt Lịch Quét
+                            </a>
                             <button id="btnTriggerScan" class="btn btn-primary" type="button"
                                 style="background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%); border-color: #4f46e5; font-weight: 600; height: 38px; padding: 0 14px; font-size: 0.85rem;" title="Kích hoạt chu trình AI quét điểm danh học sinh">
                                 <i class="fa-solid fa-qrcode"></i> Quét Điểm Danh
@@ -1197,112 +1209,9 @@
         </div>
     </div>
 
-    <!-- Modal: Cài Đặt Lịch Quét Điểm Danh Tự Động -->
-    <div class="modal-backdrop" id="scheduleModal" style="display: none; z-index: 9999;">
-        <div class="modal-dialog modal-md" style="max-width: 580px; width: 95vw;">
-            <div class="modal-content" style="background: #ffffff; border-radius: 14px; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.3); border: 1px solid #e2e8f0;">
-                <div class="modal-header" style="background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%); color: #ffffff; padding: 18px 24px; border-bottom: 1px solid rgba(255,255,255,0.1); position: relative;">
-                    <div class="modal-header-content">
-                        <h3 id="scheduleModalTitle" class="modal-title" style="margin: 0; font-size: 1.15rem; font-weight: 700; color: #ffffff; display: flex; align-items: center; gap: 8px;">
-                            <i class="fa-solid fa-clock" style="color: #818cf8;"></i> Cài Đặt Lịch Quét Điểm Danh Tự Động
-                        </h3>
-                    </div>
-                    <button type="button" class="modal-close-btn" id="scheduleModalCloseBtn" onclick="window.closeScheduleModal && window.closeScheduleModal()" aria-label="Đóng" style="color: #ffffff; background: rgba(255,255,255,0.15); border: none; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1rem; position: absolute; right: 18px; top: 18px;">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
-                </div>
-
-                <div class="modal-body" style="padding: 22px 24px; background: #ffffff;">
-                    <!-- Master Toggle: Bật/Tắt Quét Tự Động -->
-                    <div style="background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 14px 18px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between;">
-                        <div>
-                            <div style="font-weight: 700; font-size: 0.95rem; color: #0f172a; display: flex; align-items: center; gap: 8px;">
-                                <i class="fa-solid fa-bolt" style="color: #6366f1;"></i> Bật Lập Lịch Quét Tự Động (Auto-Scan)
-                            </div>
-                            <div style="font-size: 0.8rem; color: #64748b; margin-top: 3px;" id="scheduleStatusText">
-                                Tự động quét theo lịch trình vào các ca học
-                            </div>
-                        </div>
-                        <label class="switch" style="position: relative; display: inline-block; width: 48px; height: 26px; margin: 0; cursor: pointer;">
-                            <input type="checkbox" id="chkAutoScanEnabled" checked style="opacity: 0; width: 0; height: 0;">
-                            <span class="slider round"></span>
-                        </label>
-                    </div>
-
-                    <!-- Ca Sáng & Ca Chiều Grid -->
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px;">
-                        <!-- Ca Sáng -->
-                        <div style="border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; background: #fff;">
-                            <label style="font-weight: 700; font-size: 0.88rem; color: #1e293b; display: flex; align-items: center; gap: 6px; margin-bottom: 8px;">
-                                <i class="fa-solid fa-sun" style="color: #f59e0b;"></i> Ca Sáng (Đầu buổi)
-                            </label>
-                            <input type="time" id="inputMorningScanTime" value="06:45" class="form-control"
-                                style="width: 100%; font-size: 1.05rem; font-weight: 700; text-align: center; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 8px;">
-                            <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 6px; text-align: center;">Khung chuẩn: 06:45 - 07:15</div>
-                        </div>
-
-                        <!-- Ca Chiều (Có switch bật/tắt riêng ca chiều/tối) -->
-                        <div style="border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; background: #fff;" id="afternoonScanCard">
-                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                                <label style="font-weight: 700; font-size: 0.88rem; color: #1e293b; display: flex; align-items: center; gap: 6px; margin: 0;">
-                                    <i class="fa-solid fa-cloud-sun" style="color: #0284c7;"></i> Ca Chiều (Đầu buổi)
-                                </label>
-                                <label class="switch switch-sm" title="Bật/Tắt quét ca chiều" style="position: relative; display: inline-block; width: 40px; height: 22px; margin: 0; cursor: pointer;">
-                                    <input type="checkbox" id="chkAfternoonScanEnabled" checked style="opacity: 0; width: 0; height: 0;">
-                                    <span class="slider round"></span>
-                                </label>
-                            </div>
-                            <input type="time" id="inputAfternoonScanTime" value="12:45" class="form-control"
-                                style="width: 100%; font-size: 1.05rem; font-weight: 700; text-align: center; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 8px; transition: opacity 0.2s ease;">
-                            <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 6px; text-align: center;" id="afternoonScanHint">Khung chuẩn: 12:45 - 13:15</div>
-                        </div>
-                    </div>
-
-                    <!-- Ngày quét trong tuần -->
-                    <div style="margin-bottom: 20px;">
-                        <label style="font-weight: 700; font-size: 0.88rem; color: #1e293b; display: flex; align-items: center; gap: 6px; margin-bottom: 8px;">
-                            <i class="fa-solid fa-calendar-days" style="color: #6366f1;"></i> Ngày Áp Dụng Trong Tuần
-                        </label>
-                        <select id="selectScheduleDays" class="form-control" style="width: 100%; font-size: 0.9rem; font-weight: 600; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 8px 12px; margin-bottom: 8px;">
-                            <option value="mon-sat">Thứ 2 đến Thứ 7 (Lịch chuẩn trường THPT)</option>
-                            <option value="mon-fri">Thứ 2 đến Thứ 6 (Các ngày hành chính)</option>
-                            <option value="all">Tất cả các ngày (Thứ 2 đến Chủ nhật)</option>
-                        </select>
-                        <div style="display: flex; gap: 6px; justify-content: space-between;">
-                            <span class="day-chip active" data-day="mon">T2</span>
-                            <span class="day-chip active" data-day="tue">T3</span>
-                            <span class="day-chip active" data-day="wed">T4</span>
-                            <span class="day-chip active" data-day="thu">T5</span>
-                            <span class="day-chip active" data-day="fri">T6</span>
-                            <span class="day-chip active" data-day="sat">T7</span>
-                            <span class="day-chip" data-day="sun">CN</span>
-                        </div>
-                    </div>
-
-                    <!-- Thông tin hệ thống -->
-                    <div style="background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 8px; padding: 10px 14px; font-size: 0.78rem; color: #3730a3; display: flex; align-items: center; gap: 8px;">
-                        <i class="fa-solid fa-circle-info" style="font-size: 1rem; color: #4f46e5;"></i>
-                        <div>
-                            Múi giờ hoạt động: <strong>Asia/Ho_Chi_Minh (GMT+7)</strong>. Tác vụ quét sẽ chụp đồng loạt toàn bộ 30 camera và tự động lưu kết quả điểm danh.
-                        </div>
-                    </div>
-                </div>
-
-                <div class="modal-footer" style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 14px 24px; display: flex; justify-content: flex-end; gap: 10px; align-items: center;">
-                    <button type="button" id="btnCancelScheduleModal" onclick="window.closeScheduleModal && window.closeScheduleModal()" class="btn btn-secondary modal-btn modal-btn-secondary" style="padding: 8px 18px;">
-                        Hủy
-                    </button>
-                    <button type="button" id="btnSaveScheduleSettings" class="btn btn-primary modal-btn" style="background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%); border-color: #4f46e5; color: white; padding: 8px 22px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
-                        <i class="fa-solid fa-floppy-disk"></i> Lưu Cài Đặt Lịch
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <!-- Scripts -->
     <script type="module" src="js/shared/auth-guard.js?v=2.5"></script>
-    <script src="js/shared/app-shell.js?v=4.0"></script>
+    <script src="js/shared/app-shell.js?v=5.0"></script>
     <script src="js/shared/header-actions.js?v=2.2"></script>
     <script src="js/shared/confirmation-dialog.js?v=1.0"></script>
     <script type="module" src="js/components/progress_modal.js?v=6.0"></script>

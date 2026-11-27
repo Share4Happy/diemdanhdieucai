@@ -2762,7 +2762,7 @@
 
 .table-search-input {
     width: 100%;
-    padding: 7px 12px 7px 34px;
+    padding: 7px 32px 7px 34px;
     border: 1px solid #e2e8f0;
     border-radius: 8px;
     font-size: 0.85rem;
@@ -2775,6 +2775,30 @@
     border-color: #2563eb;
     background: #ffffff;
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.table-search-box .btn-clear-search {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    cursor: pointer;
+    font-size: 0.85rem;
+    width: 22px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    transition: all 0.15s ease;
+}
+
+.table-search-box .btn-clear-search:hover {
+    color: #ef4444;
+    background: #fee2e2;
 }
 
 /* Absent Row Highlight */

@@ -22,32 +22,11 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // ===================== PHÂN QUYỀN UI =====================
-// Nhân viên (staff) chỉ được XEM Lịch Trình Tự Động, không được cấu hình thông số nào.
 function applyRoleBasedUI() {
     if (isAdmin()) return;
 
     // Ẩn nút "Gửi Báo Cáo Zalo & Email" ở banner (hành động quản trị)
     document.getElementById('btnSendAllTest')?.remove();
-
-    // Xoá các tab cấu hình (Zalo, Email, Điều Chỉnh Thông Báo)
-    document.querySelectorAll('.tabs-nav .tab-btn').forEach((btn) => {
-        const t = btn.getAttribute('data-tab');
-        if (t === 'tab-zalo' || t === 'tab-email' || t === 'tab-adjust') btn.remove();
-    });
-    ['tab-zalo', 'tab-email', 'tab-adjust'].forEach((id) => document.getElementById(id)?.remove());
-
-    // Xoá nút chỉnh sửa lịch trình và modal cấu hình giờ quét
-    document.getElementById('btnToggleEditSchedule')?.remove();
-    document.getElementById('scheduleEditModal')?.remove();
-
-    // Chuyển tab hiển thị mặc định sang "Lịch Trình Tự Động" (chỉ xem)
-    const schTab = document.querySelector('.tabs-nav .tab-btn[data-tab="tab-schedule"]');
-    if (schTab) {
-        document.querySelectorAll('.tabs-nav .tab-btn').forEach((b) => b.classList.remove('active'));
-        schTab.classList.add('active');
-    }
-    document.querySelectorAll('.tab-content').forEach((tc) => tc.classList.remove('active'));
-    document.getElementById('tab-schedule')?.classList.add('active');
 }
 
 // ===================== TABS NAVIGATION =====================

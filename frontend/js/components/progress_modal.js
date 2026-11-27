@@ -185,6 +185,20 @@ class ActionProgressModal {
                 this.close();
                 if (cb) cb();
             };
+
+            // Đóng bằng phím Escape
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && this.backdrop && this.backdrop.classList.contains('active')) {
+                    this.close();
+                }
+            });
+
+            // Đóng khi click ngoài backdrop
+            this.backdrop.addEventListener('click', (e) => {
+                if (e.target === this.backdrop) {
+                    this.close();
+                }
+            });
         }
     }
 
@@ -216,7 +230,7 @@ class ActionProgressModal {
             cancelBtn.disabled = true;
             cancelBtn.textContent = 'Đang xử lý...';
         }
-        if (closeBtn) closeBtn.disabled = true;
+        if (closeBtn) closeBtn.disabled = false;
 
         this._updatePercent(5);
         this._updateElapsed('0.0s');
@@ -591,6 +605,8 @@ class ActionProgressModal {
 export const progressModal = new ActionProgressModal();
 if (typeof window !== 'undefined') {
     window.ProgressModal = progressModal;
+    window.progressModal = progressModal;
+    window.closeProgressModal = () => progressModal.close();
     window.triggerAttendanceScan = (cb) => progressModal.startAttendanceScan(cb);
     window.triggerCaptureAll = (cb) => progressModal.startCaptureAll(cb);
     window.triggerCaptureSingle = (id, name, cb) => progressModal.startCaptureSingle(id, name, cb);

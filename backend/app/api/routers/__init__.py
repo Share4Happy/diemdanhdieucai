@@ -7,4 +7,5 @@ from .auth import router as auth_router
 from .backup import router as backup_router
 from .predict import router as predict_router
 from .classrooms import router as classrooms_router
+from .schedule import router as schedule_router
 

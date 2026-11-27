@@ -911,11 +911,7 @@ window.loadScheduleSettings = loadScheduleSettings;
 
 // ==================== QUẢN LÝ LỊCH QUÉT TỰ ĐỘNG (AUTO-SCAN SCHEDULE) ====================
 export async function openScheduleModal() {
-    const modal = document.getElementById('scheduleModal');
-    if (!modal) return;
-    modal.style.display = 'flex';
-    modal.classList.add('active');
-    await loadScheduleSettings();
+    window.location.href = 'schedule.html';
 }
 
 export function closeScheduleModal() {

@@ -403,12 +403,24 @@ export const ClassroomsAPI = {
     getExportUrl: () => `${API_BASE}/api/classrooms/export`
 };
 
+export const ScheduleAPI = {
+    getConfig: () => fetchAPI('/api/schedule/config'),
+    saveConfig: (data) => fetchAPI('/api/schedule/config', { method: 'POST', body: data }),
+    getCalendarMatrix: (year, month) => fetchAPI(`/api/schedule/calendar-matrix?year=${year}&month=${month}`),
+    overrideDate: (data) => fetchAPI('/api/schedule/override-date', { method: 'POST', body: data }),
+    getCustomSchedules: () => fetchAPI('/api/schedule/custom-schedules'),
+    addCustomSchedule: (data) => fetchAPI('/api/schedule/custom-schedule', { method: 'POST', body: data }),
+    deleteCustomSchedule: (id) => fetchAPI(`/api/schedule/custom-schedule/${id}`, { method: 'DELETE' }),
+    triggerManual: () => fetchAPI('/api/schedule/trigger-manual', { method: 'POST' })
+};
+
 // Luôn gắn các API lên window để đảm bảo tương thích toàn diện kể cả khi có cache cũ
 if (typeof window !== 'undefined') {
     window.API_BASE = API_BASE;
     window.CameraAPI = CameraAPI;
     window.AttendanceAPI = AttendanceAPI;
     window.ClassroomsAPI = ClassroomsAPI;
+    window.ScheduleAPI = ScheduleAPI;
     window.ROIAPI = ROIAPI;
     window.AuthAPI = AuthAPI;
     window.ReportAPI = ReportAPI;

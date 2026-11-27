@@ -104,24 +104,23 @@ services:
       retries: 5
   # ---------------------------------------------------------------------------
   # 4. RTSP MOCK SERVER: MediaMTX & Tự Động Phát 30 Luồng Camera RTSP (Port 8554)
-  # [ĐÃ COMMENT THEO YÊU CẦU - DÙNG CAMERA & NVR HIKVISION THẬT]
   # ---------------------------------------------------------------------------
-  # rtsp_mock:
-  #   image: bluenviron/mediamtx:latest-ffmpeg
-  #   container_name: diemdanh_rtsp_mock
-  #   restart: unless-stopped
-  #   ports:
-  #     - "8554:8554"
-  #     - "8888:8888"
-  #     - "8889:8889"
-  #   volumes:
-  #     - ./mock_and_experiments/stream_config/docker_mock_stream/mediamtx.yml:/mediamtx.yml:ro
-  #     - ./mock_and_experiments/mock_data/samples:/media/samples:ro
-  #     - ./mock_and_experiments/mock_data/mock_streams:/media/scenarios
-  #     - ./mock_and_experiments/stream_config/docker_mock_stream/entrypoint.sh:/entrypoint.sh:ro
-  #   entrypoint: ["/bin/sh", "/entrypoint.sh"]
-  #   networks:
-  #     - attendance-network
+  rtsp_mock:
+    image: bluenviron/mediamtx:latest-ffmpeg
+    container_name: diemdanh_rtsp_mock
+    restart: unless-stopped
+    ports:
+      - "8554:8554"
+      - "8888:8888"
+      - "8889:8889"
+    volumes:
+      - ./mock_and_experiments/stream_config/docker_mock_stream/mediamtx.yml:/mediamtx.yml:ro
+      - ./mock_and_experiments/mock_data/samples:/media/samples:ro
+      - ./mock_and_experiments/mock_data/mock_streams:/media/scenarios
+      - ./mock_and_experiments/stream_config/docker_mock_stream/entrypoint.sh:/entrypoint.sh:ro
+    entrypoint: ["/bin/sh", "/entrypoint.sh"]
+    networks:
+      - attendance-network
 
 
   # ---------------------------------------------------------------------------
@@ -139,8 +138,10 @@ services:
     environment:
       - TZ=Asia/Ho_Chi_Minh
       - PYTHONUNBUFFERED=1
-      - DET_MODEL_PATH=data/models/yolo26m_finetuned_heads.pt
+      - PORT=8010
+      - DET_MODEL_PATH=data/models/yolo26m_finedtuned_head_48k.pt
       - DEPTH_CHECKPOINT=depth-anything/Depth-Anything-V2-Small-hf
+    command: ["uvicorn", "student_detection.api.main:app", "--host", "0.0.0.0", "--port", "8010"]
     volumes:
       - ./data/models:/app/data/models
       - ./student-detection/data/models:/app/data/models

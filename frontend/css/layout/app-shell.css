@@ -41,8 +41,27 @@
   border-bottom: 1px solid var(--sidebar-border);
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-3);
   flex-shrink: 0;
+  position: relative;
+}
+
+.sidebar-collapse-btn {
+  display: none !important;
+}
+
+.sidebar-collapse-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.app-sidebar.collapsed .sidebar-collapse-btn i {
+  transform: rotate(180deg);
+}
+
+.app-sidebar.collapsed .sidebar-header {
+  cursor: pointer;
 }
 
 .sidebar-logo {

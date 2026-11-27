@@ -67,10 +67,9 @@ class AppShell {
     // Tự động render menu điều hướng từ 1 nguồn cấu hình duy nhất (Single Source of Truth)
     this.renderFullSidebar();
 
-    // Apply initial state
-    if (this.isCollapsed && !this.isMobile) {
-      this.sidebar.classList.add('collapsed');
-    }
+    // Apply initial state (sidebar luôn mở rộng đầy đủ)
+    this.sidebar?.classList.remove('collapsed');
+    this.isCollapsed = false;
 
     // Setup event listeners
     this.setupEventListeners();
@@ -81,8 +80,13 @@ class AppShell {
   renderFullSidebar() {
     if (!this.sidebar) return;
 
+    // Gỡ bỏ hoàn toàn nút thu gọn sidebar nếu còn tồn tại
+    this.sidebar.querySelectorAll('.sidebar-collapse-btn, #sidebarCollapseBtn').forEach(b => b.remove());
+
+    const existingHeader = this.sidebar.querySelector('.sidebar-header');
+
     // Nếu thẻ sidebar rỗng thì tự động tạo đầy đủ cấu trúc khung
-    if (!this.sidebar.querySelector('.sidebar-header')) {
+    if (!existingHeader) {
       this.sidebar.innerHTML = `
         <div class="sidebar-header">
             <div class="sidebar-logo">ĐC</div>
@@ -122,6 +126,7 @@ class AppShell {
       { href: 'index.html', icon: 'fa-chart-line', text: 'Dashboard' },
       { href: 'classrooms.html', icon: 'fa-chalkboard-user', text: 'Quản lý điểm danh' },
       { href: 'classes.html', icon: 'fa-school', text: 'Quản lý lớp học' },
+      { href: 'schedule.html', icon: 'fa-calendar-days', text: 'Lịch Quét' },
       { href: 'cameras.html', icon: 'fa-video', text: 'Quản lý camera' },
       { href: 'reports.html', icon: 'fa-file-excel', text: 'Báo Cáo & Dữ Liệu' },
       { href: 'notifications.html', icon: 'fa-paper-plane', text: 'Thông Báo' },
@@ -141,13 +146,14 @@ class AppShell {
       const pageName = item.href.replace('.html', '').toLowerCase();
       const isHome = (currentPath === '/' || currentPath === '' || currentPath.endsWith('/index.html') || currentPath.endsWith('/index')) && pageName === 'index';
       const isSettings = (pageName === 'settings') && (currentPath.includes('settings') || currentPath.includes('users'));
-      const isActive = isHome || isSettings || (pageName !== 'index' && currentPath.includes(pageName)) || currentPath.includes(item.href.toLowerCase());
+      const isSchedule = (pageName === 'schedule') && (currentPath.includes('schedule'));
+      const isActive = isHome || isSettings || isSchedule || (pageName !== 'index' && currentPath.includes(pageName)) || currentPath.includes(item.href.toLowerCase());
       const adminClass = item.adminOnly ? ' nav-admin-only is-visible' : '';
       const activeClass = isActive ? ' active' : '';
 
       return `
         <li class="sidebar-nav-item${adminClass}">
-            <a href="${item.href}" class="sidebar-nav-link${activeClass}">
+            <a href="${item.href}" class="sidebar-nav-link${activeClass}" title="${item.text}">
                 <span class="sidebar-nav-icon"><i class="fa-solid ${item.icon}"></i></span>
                 <span class="sidebar-nav-text">${item.text}</span>
             </a>
@@ -244,9 +250,27 @@ class AppShell {
   }
 
   setupEventListeners() {
-    // Toggle button
+    // Toggle button (hỗ trợ cả nút collapse trong header và toggle button ngoài)
+    const handleToggle = (e) => {
+      if (e) e.stopPropagation();
+      this.toggleSidebar();
+    };
+
     if (this.toggleBtn) {
-      this.toggleBtn.addEventListener('click', () => this.toggleSidebar());
+      this.toggleBtn.addEventListener('click', handleToggle);
+    }
+
+    const collapseBtns = document.querySelectorAll('.sidebar-collapse-btn, #sidebarCollapseBtn');
+    collapseBtns.forEach(btn => btn.addEventListener('click', handleToggle));
+
+    // Mở rộng sidebar khi click vào logo hoặc header lúc đang collapsed
+    const sHeader = this.sidebar?.querySelector('.sidebar-header');
+    if (sHeader) {
+      sHeader.addEventListener('click', (e) => {
+        if (this.isCollapsed && !this.isMobile && !e.target.closest('.sidebar-collapse-btn')) {
+          this.toggleSidebar();
+        }
+      });
     }
 
     // Mobile menu button
@@ -323,7 +347,8 @@ class AppShell {
       const pageName = href.replace('.html', '');
       const isHome = (currentPath === '/' || currentPath === '' || currentPath.endsWith('/index.html')) && pageName === 'index';
       const isSettings = (pageName === 'settings') && (currentPath.includes('settings') || currentPath.includes('users'));
-      if (isHome || isSettings || (pageName !== 'index' && currentPath.includes(pageName)) || currentPath.includes(href)) {
+      const isSchedule = (pageName === 'schedule') && (currentPath.includes('schedule'));
+      if (isHome || isSettings || isSchedule || (pageName !== 'index' && currentPath.includes(pageName)) || currentPath.includes(href)) {
         link.classList.add('active');
       } else {
         link.classList.remove('active');
@@ -332,12 +357,14 @@ class AppShell {
   }
 
   getCollapsedState() {
-    const stored = localStorage.getItem('sidebar-collapsed');
-    return stored === 'true';
+    try {
+      localStorage.removeItem('sidebar-collapsed');
+    } catch (e) {}
+    return false;
   }
 
   saveCollapsedState(isCollapsed) {
-    localStorage.setItem('sidebar-collapsed', isCollapsed.toString());
+    // Không lưu trạng thái thu gọn - sidebar luôn mở
   }
 }
 

@@ -7,6 +7,7 @@
 
 import { AttendanceAPI, showToast, escapeHtml } from './api.js';
 import { progressModal } from './components/progress_modal.js';
+import { ImageZoomViewer } from './shared/image-zoom-viewer.js';
 
 // Import các sub-modules độc lập theo chuẩn ES6
 import {
@@ -51,27 +52,23 @@ function initDashboard() {
  * Đồng hồ trực quan thời gian thực trên Header
  */
 function initLiveClock() {
-    const clockEl = document.getElementById('liveClockTime');
-    const dateEl = document.getElementById('liveClockDate');
-    if (!clockEl && !dateEl) return;
+    const liveClockEl = document.getElementById('liveClockText');
+    if (!liveClockEl) return;
 
     function updateClock() {
         const now = new Date();
-        if (clockEl) {
-            clockEl.textContent = now.toLocaleTimeString('vi-VN', {
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit'
-            });
-        }
-        if (dateEl) {
-            dateEl.textContent = now.toLocaleDateString('vi-VN', {
-                weekday: 'long',
-                day: '2-digit',
-                month: '2-digit',
-                year: 'numeric'
-            });
-        }
+        const timeStr = now.toLocaleTimeString('vi-VN', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit'
+        });
+        const dateStr = now.toLocaleDateString('vi-VN', {
+            weekday: 'short',
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric'
+        });
+        liveClockEl.textContent = `${timeStr} • ${dateStr}`;
     }
     updateClock();
     setInterval(updateClock, 1000);
@@ -99,24 +96,31 @@ function initEventListeners() {
         });
     }
 
-    // 3. Tab Chuyển Khối (Tất cả, Khối 10, Khối 11, Khối 12)
-    const gradeTabs = document.querySelectorAll('.grade-tab');
-    gradeTabs.forEach(tab => {
-        tab.addEventListener('click', (e) => {
-            const grade = e.currentTarget.dataset.grade || 'all';
-            setGrade(grade);
-        });
-    });
+    // 3. Bộ chuyển Khối (Stepper + Dropdown Menu)
+    const gradePill = document.getElementById('gradeSwitcherPill');
+    const btnGradeCurrent = document.getElementById('btnGradeCurrent');
+    const gradeMenu = document.getElementById('gradeDropdownMenu');
+    const currentGradeText = document.getElementById('currentGradeText');
+    const gradeOptions = gradeMenu ? gradeMenu.querySelectorAll('.grade-menu-opt') : [];
+
+    const gradeLabels = {
+        'all': 'Tất Cả Lớp',
+        '10': 'Khối 10',
+        '11': 'Khối 11',
+        '12': 'Khối 12'
+    };
 
     function setGrade(grade) {
         activeGrade = grade;
-        gradeTabs.forEach(t => {
-            if (t.dataset.grade === grade) {
-                t.classList.add('active');
-            } else {
-                t.classList.remove('active');
-            }
+        if (currentGradeText) {
+            currentGradeText.textContent = gradeLabels[grade] || `Khối ${grade}`;
+        }
+        gradeOptions.forEach(opt => {
+            opt.classList.toggle('active', opt.dataset.grade === grade);
         });
+        if (gradePill) {
+            gradePill.classList.remove('dropdown-open');
+        }
         updateFilterBadgeCounts(currentDetails, activeGrade);
         renderAttendanceTable(currentDetails, activeGrade, activeStatus, searchKeyword, (id) => {
             openImageModal(id, currentDetails, async () => {
@@ -125,14 +129,40 @@ function initEventListeners() {
         });
     }
 
-    // Phím tắt bàn phím chuyển nhanh Khối
+    // Toggle dropdown khi bấm vào nút Khối chính
+    if (btnGradeCurrent && gradePill) {
+        btnGradeCurrent.addEventListener('click', (e) => {
+            e.stopPropagation();
+            gradePill.classList.toggle('dropdown-open');
+        });
+    }
+
+    // Chọn khối từ menu thả xuống
+    gradeOptions.forEach(opt => {
+        opt.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const grade = opt.dataset.grade || 'all';
+            setGrade(grade);
+        });
+    });
+
+    // Đóng dropdown khi click ra ngoài
+    document.addEventListener('click', (e) => {
+        if (gradePill && !gradePill.contains(e.target)) {
+            gradePill.classList.remove('dropdown-open');
+        }
+    });
+
+    // Mũi tên trước / sau để chuyển khối
     const gradesList = ['all', '10', '11', '12'];
-    function switchGradePrev() {
+    function switchGradePrev(e) {
+        if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
         const idx = gradesList.indexOf(activeGrade);
         const prev = idx > 0 ? gradesList[idx - 1] : gradesList[gradesList.length - 1];
         setGrade(prev);
     }
-    function switchGradeNext() {
+    function switchGradeNext(e) {
+        if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
         const idx = gradesList.indexOf(activeGrade);
         const next = idx < gradesList.length - 1 ? gradesList[idx + 1] : gradesList[0];
         setGrade(next);
@@ -149,11 +179,11 @@ function initEventListeners() {
         else if (e.key === 'ArrowRight') switchGradeNext();
     });
 
-    // 4. Các nút lọc trạng thái (Tất cả, Lớp Vắng, Đủ Sĩ Số, Chưa Xử Lý)
-    const filterPills = document.querySelectorAll('.filter-pill');
-    filterPills.forEach(pill => {
-        pill.addEventListener('click', (e) => {
-            filterPills.forEach(p => p.classList.remove('active'));
+    // 4. Các nút lọc trạng thái (Segmented Tabs: Tất cả, Có vắng, Chưa xử lý, Đủ sĩ số)
+    const statusTabs = document.querySelectorAll('#statusFilterGroup .segmented-tab');
+    statusTabs.forEach(tab => {
+        tab.addEventListener('click', (e) => {
+            statusTabs.forEach(t => t.classList.remove('active'));
             const target = e.currentTarget;
             target.classList.add('active');
             activeStatus = target.dataset.status || 'all';
@@ -165,11 +195,15 @@ function initEventListeners() {
         });
     });
 
-    // 5. Ô tìm kiếm lớp học
-    const searchInput = document.getElementById('searchClassInput');
+    // 5. Ô tìm kiếm lớp học & nút xóa từ khóa (X)
+    const searchInput = document.getElementById('classSearchInput');
+    const btnClearSearch = document.getElementById('btnClearClassSearch');
     if (searchInput) {
         searchInput.addEventListener('input', (e) => {
             searchKeyword = e.target.value.trim().toLowerCase();
+            if (btnClearSearch) {
+                btnClearSearch.style.display = searchKeyword.length > 0 ? 'flex' : 'none';
+            }
             renderAttendanceTable(currentDetails, activeGrade, activeStatus, searchKeyword, (id) => {
                 openImageModal(id, currentDetails, async () => {
                     await loadDashboardData(true);
@@ -178,43 +212,63 @@ function initEventListeners() {
         });
     }
 
-    // 6. Đóng modal xem ảnh lớp
-    const btnCloseModal = document.getElementById('modalCloseBtn');
-    const imgModal = document.getElementById('imageModal');
-    if (btnCloseModal && imgModal) {
-        btnCloseModal.addEventListener('click', () => {
-            imgModal.classList.remove('active');
-            imgModal.style.display = 'none';
-        });
-    }
-    if (imgModal) {
-        imgModal.addEventListener('click', (e) => {
-            if (e.target === imgModal) {
-                imgModal.classList.remove('active');
-                imgModal.style.display = 'none';
-            }
-        });
-    }
-
-    // 7. Nút xem toàn màn hình
-    const btnFullscreen = document.getElementById('btnFullscreenToggle');
-    if (btnFullscreen) {
-        btnFullscreen.addEventListener('click', () => {
-            if (!document.fullscreenElement) {
-                document.documentElement.requestFullscreen().catch(err => {
-                    console.warn('Lỗi bật Fullscreen:', err);
+    if (btnClearSearch && searchInput) {
+        btnClearSearch.addEventListener('click', () => {
+            searchInput.value = '';
+            searchKeyword = '';
+            btnClearSearch.style.display = 'none';
+            searchInput.focus();
+            renderAttendanceTable(currentDetails, activeGrade, activeStatus, searchKeyword, (id) => {
+                openImageModal(id, currentDetails, async () => {
+                    await loadDashboardData(true);
                 });
-                btnFullscreen.innerHTML = '<i class="fa-solid fa-compress"></i> Thu nhỏ';
-            } else {
-                if (document.exitFullscreen) {
-                    document.exitFullscreen();
-                }
-                btnFullscreen.innerHTML = '<i class="fa-solid fa-expand"></i> Toàn màn hình';
+            });
+        });
+    }
+
+    // 6. Đóng modal xem ảnh đối chứng lớp (#imageModal)
+    const btnCloseModalX = document.getElementById('modalClose');
+    const btnCloseModal = document.getElementById('modalCloseBtn');
+    const detailModal = document.getElementById('imageModal');
+
+    function closeDetailModal() {
+        if (detailModal) {
+            detailModal.classList.remove('active');
+            detailModal.style.display = 'none';
+            detailModal.style.opacity = '0';
+            detailModal.style.visibility = 'hidden';
+        }
+    }
+    window.closeDetailModal = closeDetailModal;
+
+    if (btnCloseModalX) {
+        btnCloseModalX.addEventListener('click', closeDetailModal);
+    }
+    if (btnCloseModal) {
+        btnCloseModal.addEventListener('click', closeDetailModal);
+    }
+    if (detailModal) {
+        detailModal.addEventListener('click', (e) => {
+            if (e.target === detailModal) {
+                closeDetailModal();
             }
         });
     }
 
-    // 8. Tự động kiểm tra cập nhật mỗi 30 giây (nếu không đang quét)
+    // Đóng modal đối chứng khi bấm phím Escape
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            const zoomModal = document.getElementById('imgModal');
+            // Nếu modal zoom đang mở, ưu tiên đóng zoom trước
+            if (zoomModal && (zoomModal.classList.contains('active') || zoomModal.style.display === 'flex')) {
+                closeImgModal();
+            } else if (detailModal && (detailModal.classList.contains('active') || detailModal.style.display === 'flex')) {
+                closeDetailModal();
+            }
+        }
+    });
+
+    // 7. Tự động kiểm tra cập nhật mỗi 30 giây (nếu không đang quét)
     setInterval(() => {
         if (!isScanning && document.visibilityState === 'visible') {
             loadDashboardData(true);
@@ -223,79 +277,115 @@ function initEventListeners() {
 }
 
 /**
- * Modal soi ảnh kính lúp
+ * ImageZoomViewer Controller cho Modal Phóng To Đối Chứng (#imgModal)
  */
-let currentZoomScale = 1;
-function initZoomModal() {
-    const modal = document.getElementById('modalZoomPreview');
-    const btnClose = document.getElementById('btnZoomClose');
-    const btnIn = document.getElementById('btnZoomIn');
-    const btnOut = document.getElementById('btnZoomOut');
-    const btnReset = document.getElementById('btnZoomReset');
-    const img = document.getElementById('zoomPreviewImg');
-
-    if (!modal) return;
-
-    function applyScale() {
-        if (img) img.style.transform = `scale(${currentZoomScale})`;
-    }
-
-    if (btnIn) btnIn.onclick = () => {
-        currentZoomScale = Math.min(3.5, currentZoomScale + 0.25);
-        applyScale();
-    };
-    if (btnOut) btnOut.onclick = () => {
-        currentZoomScale = Math.max(0.5, currentZoomScale - 0.25);
-        applyScale();
-    };
-    if (btnReset) btnReset.onclick = () => {
-        currentZoomScale = 1;
-        applyScale();
-    };
-
-    if (btnClose) btnClose.onclick = closeImgModal;
-
-    modal.addEventListener('click', (e) => {
-        if (e.target === modal) closeImgModal();
-    });
-
-    if (img) {
-        img.addEventListener('wheel', (e) => {
-            e.preventDefault();
-            if (e.deltaY < 0) {
-                currentZoomScale = Math.min(3.5, currentZoomScale + 0.15);
-            } else {
-                currentZoomScale = Math.max(0.5, currentZoomScale - 0.15);
-            }
-            applyScale();
-        }, { passive: false });
-    }
-}
+let dashboardZoomViewer = null;
 
 export function showImgModal(src, title) {
-    const modal = document.getElementById('modalZoomPreview');
-    const img = document.getElementById('zoomPreviewImg');
-    const titleEl = document.getElementById('zoomModalTitle');
+    const titleEl = document.getElementById('imgModalTitle');
+    const srcEl = document.getElementById('imgModalSrc');
+    const modal = document.getElementById('imgModal');
+    const zoomPercent = document.getElementById('imgZoomPercent');
 
-    if (!modal || !img) return;
+    if (titleEl) {
+        titleEl.innerHTML = `<i class="fa-solid fa-image" style="color: var(--primary);"></i> ${esc(title || 'Ảnh Đối Chứng')}`;
+    }
 
-    img.src = src;
-    if (titleEl) titleEl.textContent = title || 'Ảnh Đối Chứng';
-    currentZoomScale = 1;
-    img.style.transform = 'scale(1)';
+    if (srcEl) {
+        srcEl.src = src;
+    }
 
-    modal.classList.add('active');
-    modal.style.display = 'flex';
+    if (dashboardZoomViewer) {
+        dashboardZoomViewer.reset(false);
+    }
+    if (zoomPercent) {
+        zoomPercent.textContent = '100%';
+    }
+
+    if (modal) {
+        modal.classList.add('active');
+        modal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+    }
 }
 
 export function closeImgModal() {
-    const modal = document.getElementById('modalZoomPreview');
-    const img = document.getElementById('zoomPreviewImg');
-    if (!modal) return;
-    modal.classList.remove('active');
-    modal.style.display = 'none';
-    if (img) img.src = '';
-    currentZoomScale = 1;
+    const modal = document.getElementById('imgModal');
+    if (modal) {
+        modal.classList.remove('active');
+        modal.style.display = 'none';
+        document.body.style.overflow = '';
+        const modalDialog = document.getElementById('imgModalDialog');
+        if (modalDialog) modalDialog.classList.remove('is-fullscreen');
+        const btnFullscreen = document.getElementById('btnImgFullscreen');
+        if (btnFullscreen) {
+            btnFullscreen.innerHTML = '<i class="fa-solid fa-expand"></i>';
+            btnFullscreen.title = 'Bật/Tắt toàn màn hình';
+        }
+        if (dashboardZoomViewer) {
+            dashboardZoomViewer.reset(false);
+        }
+        const srcEl = document.getElementById('imgModalSrc');
+        if (srcEl) srcEl.src = '';
+    }
+}
+
+function initZoomModal() {
+    const modal = document.getElementById('imgModal');
+    const closeBtn = document.getElementById('imgModalCloseBtn');
+    const viewport = document.getElementById('imgZoomViewport');
+    const layer = document.getElementById('imgZoomLayer');
+    const img = document.getElementById('imgModalSrc');
+    const zoomPercent = document.getElementById('imgZoomPercent');
+
+    if (viewport && layer && img) {
+        dashboardZoomViewer = new ImageZoomViewer({
+            viewport,
+            layer,
+            img,
+            minScale: 0.6,
+            maxScale: 12.0,
+            onZoomChange: (scale) => {
+                if (zoomPercent) {
+                    zoomPercent.textContent = `${Math.round(scale * 100)}%`;
+                }
+            }
+        });
+
+        dashboardZoomViewer.bindControls({
+            btnZoomIn: document.getElementById('btnImgZoomIn'),
+            btnZoomOut: document.getElementById('btnImgZoomOut'),
+            btnReset: document.getElementById('btnImgZoomReset'),
+            levelPill: document.getElementById('btnImgZoomLevel'),
+            btnFullscreen: document.getElementById('btnImgFullscreen'),
+            modalDialog: document.getElementById('imgModalDialog')
+        });
+    }
+
+    if (closeBtn) {
+        closeBtn.addEventListener('click', closeImgModal);
+    }
+
+    if (modal) {
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                closeImgModal();
+            }
+        });
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (!modal || (!modal.classList.contains('active') && modal.style.display !== 'flex')) return;
+        if (e.key === 'Escape') {
+            closeImgModal();
+        } else if (e.key === '+' || e.key === '=') {
+            dashboardZoomViewer?.zoomIn();
+        } else if (e.key === '-' || e.key === '_') {
+            dashboardZoomViewer?.zoomOut();
+        } else if (e.key === '0') {
+            dashboardZoomViewer?.reset(true);
+        }
+    });
 }
 
 window.showImgModal = showImgModal;

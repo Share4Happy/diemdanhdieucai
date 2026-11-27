@@ -31,6 +31,7 @@ from backend.app.api.routers import (
     backup_router,
     predict_router,
     classrooms_router,
+    schedule_router,
 )
 
 @asynccontextmanager
@@ -79,6 +80,7 @@ app.include_router(backup_router, prefix="/api")
 app.include_router(predict_router, prefix="/api")
 app.include_router(predict_router)
 app.include_router(classrooms_router, prefix="/api")
+app.include_router(schedule_router, prefix="/api")
 
 
 def is_authenticated_request(request: Request) -> bool:

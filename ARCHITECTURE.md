@@ -25,12 +25,13 @@ flowchart TB
 
     subgraph DockerHost["🐳 MÁY CHỦ HỆ THỐNG (DOCKER ENVIRONMENT)"]
         subgraph FrontendProxy["Frontend & Gateway"]
-            Nginx["Nginx Reverse Proxy (Port 80/3000)<br/>• Phục vụ Static SPA<br/>• Quản lý Cookie & Security Headers<br/>• Rate Limiting & Gzip"]
+            Nginx["Nginx Reverse Proxy (Port 80/3000)<br/>• Phục vụ Static SPA (Dashboard, Lớp học, Lịch quét, Camera, Báo cáo)<br/>• Quản lý Cookie & Security Headers<br/>• Rate Limiting & Gzip"]
         end
 
         subgraph BackendCore["Backend REST API (FastAPI)"]
-            API_Router["Tầng API Routers<br/>(/attendance, /cameras, /auth, /reports, /system)"]
+            API_Router["Tầng API Routers<br/>(/attendance, /schedule, /cameras, /classrooms, /reports, /auth, /system)"]
             Auth_Engine["Tầng Xác Thực & Phân Quyền<br/>(JWT HS256, HttpOnly Cookie, JTI Blacklist)"]
+            Schedule_Engine["Tầng Quản Lý Lịch Quét & Chu Kỳ (ScheduleService)<br/>• Đồng bộ ca quét động (Sáng, Chiều, Tùy biến)<br/>• Tính toán Ma trận lịch tháng & Ngày nghỉ/Quét bù<br/>• Quản lý Presets chu kỳ học kỳ"]
             Engine["Tầng Điều Phối Điểm Danh<br/>(Round-Robin Multi-Pass Attendance Engine)"]
             RTSP_Service["Tầng Giao Tiếp Thiết Bị<br/>(Fast HTTP Snapshot, RTSP Multi-thread, Relay Control)"]
             Local_Detector["Bộ Nhận Diện Cục Bộ (Fallback Safety Net)<br/>(data/models/yolo26m.pt + OpenCV Depth-NMS)"]
@@ -42,6 +43,7 @@ flowchart TB
 
         subgraph StorageLayer["Lưu Trữ & Dữ Liệu"]
             SQLite["CSDL SQLite (data/database/attendance.db)<br/>(Hỗ trợ mở rộng PostgreSQL)"]
+            ConfigStorage["Cấu Hình Lịch Trình (data/storage/schedule_calendar_config.json)<br/>• Tháng hoạt động, Ca quét động, Presets chu kỳ<br/>• Danh mục ngày lễ & Ghi đè nghỉ/quét bù"]
             FileStorage["Kho Lưu Trữ File (data/storage/)<br/>• captures/ (Ảnh gốc)<br/>• annotated/ (Ảnh đối chứng AI)<br/>• reports/ (Báo cáo Excel chuẩn Sở)"]
         end
     end
@@ -56,6 +58,9 @@ flowchart TB
     Nginx -->|Proxy Pass /api/| API_Router
     API_Router --> Auth_Engine
     Auth_Engine --> Engine
+    Auth_Engine --> Schedule_Engine
+    Schedule_Engine --> ConfigStorage
+    Schedule_Engine --> SQLite
     Engine --> RTSP_Service
     RTSP_Service -->|Kéo luồng RTSP / Lấy HTTP Snapshot| NVR
     RTSP_Service -->|Bật/Tắt Đèn Tín Hiệu| Relays
@@ -67,7 +72,7 @@ flowchart TB
     Engine --> FileStorage
     API_Router --> SQLite
 
-    BackendCore -->|Gửi tin tức thời 06:45 AM| ZaloGateway
+    BackendCore -->|Gửi tin tức thời sau ca quét| ZaloGateway
     BackendCore -->|Gửi file Excel đính kèm| SMTPServer
     BackendCore -->|Sao lưu định kỳ ban đêm| GoogleDrive
     ZaloGateway --> Mobile
@@ -83,7 +88,8 @@ Hệ thống loại bỏ hoàn toàn các phương pháp điểm danh 1 ảnh đ
 ```mermaid
 sequenceDiagram
     autonumber
-    participant Sch as APScheduler (06:45 AM)
+    participant Sch as APScheduler (Cronjob Ca Động)
+    participant Svc as ScheduleService
     participant Eng as AttendanceEngine
     participant RTSP as RTSP Client
     participant NVR as Hệ Thống Camera NVR
@@ -91,28 +97,45 @@ sequenceDiagram
     participant DB as SQLite Database
     participant Notif as Notification Services
 
-    Sch->>Eng: Kích hoạt ca quét điểm danh tự động
-    Eng->>RTSP: Gửi lệnh chuẩn bị luồng & chụp ảnh Vòng 1
-    RTSP->>NVR: Lấy HTTP Snapshot / Kết nối luồng phụ RTSP Sub-stream
-    NVR-->>RTSP: Trả về khung hình tươi (Fresh Frames)
-    RTSP-->>Eng: Hoàn tất đợt chụp ban đầu toàn trường
-    
-    loop Xoay Vòng Toàn Trường (Round 1 -> Num_Passes, vd: 8-10 vòng)
-        Eng->>RTSP: Lấy mẫu khung hình tươi theo chu kỳ nghỉ (10s delay)
-        RTSP-->>Eng: Trả về khung hình sạch đã lọc nhiễu & sọc dọc
-        Eng->>AI: Gửi khung hình phân tích nhận diện học sinh
-        AI-->>Eng: Trả về danh sách tọa độ BBox, Độ sâu Depth, Độ tin cậy Conf
-        Eng->>Eng: Lưu kết quả mẫu: (Sĩ số vòng i, Độ nét Laplacian, Độ tin cậy)
-    end
+    Note over Sch,Svc: Đến giờ ca quét (vd: Ca Sáng 06:45, Ca Chiều 12:45, hoặc Ca Tùy Biến)
+    Sch->>Svc: Kiểm tra ngày hiện tại (Tháng hoạt động, Thứ trong tuần, Nghỉ lễ, Quét bù)
+    alt Ngày nghỉ / Ngoài chu kỳ học (Không có chỉ định quét bù)
+        Svc-->>Sch: Bỏ qua ca quét (Skip scan)
+    else Ngày quét hợp lệ hoặc có cờ Quét bù (Force Scan)
+        Svc-->>Sch: Cho phép kích hoạt quét
+        Sch->>Eng: Kích hoạt ca quét điểm danh tự động toàn trường
+        Eng->>RTSP: Gửi lệnh chuẩn bị luồng & chụp ảnh Vòng 1
+        RTSP->>NVR: Lấy HTTP Snapshot / Kết nối luồng phụ RTSP Sub-stream
+        NVR-->>RTSP: Trả về khung hình tươi (Fresh Frames)
+        RTSP-->>Eng: Hoàn tất đợt chụp ban đầu toàn trường
+        
+        loop Xoay Vòng Toàn Trường (Round 1 -> Num_Passes, vd: 8-10 vòng)
+            Eng->>RTSP: Lấy mẫu khung hình tươi theo chu kỳ nghỉ (10s delay)
+            RTSP-->>Eng: Trả về khung hình sạch đã lọc nhiễu & sọc dọc
+            Eng->>AI: Gửi khung hình phân tích nhận diện học sinh
+            AI-->>Eng: Trả về danh sách tọa độ BBox, Độ sâu Depth, Độ tin cậy Conf
+            Eng->>Eng: Lưu kết quả mẫu: (Sĩ số vòng i, Độ nét Laplacian, Độ tin cậy)
+        end
 
-    Eng->>Eng: Áp dụng thuật toán Bầu Chọn Trọng Số (Weighted Voting)
-    Note over Eng: Chốt sĩ số chiến thắng có tổng điểm Score(C) cao nhất<br/>và chọn ảnh đối chứng nét nhất có Conf cao nhất
-    
-    Eng->>DB: Ghi nhận AttendanceSession & AttendanceDetails (Sĩ số, Vắng, Ảnh)
-    Eng->>Notif: Tạo báo cáo Excel chuẩn Sở GD&ĐT
-    Eng->>Notif: Gửi tin nhắn Zalo cảnh báo các lớp có học sinh vắng
-    Eng->>Notif: Gửi email kèm báo cáo tổng hợp tới Ban Giám Hiệu
+        Eng->>Eng: Áp dụng thuật toán Bầu Chọn Trọng Số (Weighted Voting)
+        Note over Eng: Chốt sĩ số chiến thắng có tổng điểm Score(C) cao nhất<br/>và chọn ảnh đối chứng nét nhất có Conf cao nhất
+        
+        Eng->>DB: Ghi nhận AttendanceSession & AttendanceDetails (Sĩ số, Vắng, Ảnh)
+        Eng->>Notif: Tạo báo cáo Excel chuẩn Sở GD&ĐT
+        Eng->>Notif: Gửi tin nhắn Zalo cảnh báo các lớp có học sinh vắng
+        Eng->>Notif: Gửi email kèm báo cáo tổng hợp tới Ban Giám Hiệu
+    end
 ```
+
+### Cơ chế Lập Lịch & Quản Lý Ca Quét Động (Dynamic Multi-Shift Scheduling)
+Hệ thống không cố định cứng một khung giờ điểm danh mà hỗ trợ mô hình ca quét linh hoạt:
+- **Ca quét cấu hình động**: Hỗ trợ nhiều ca quét trong ngày (mặc định: Ca Sáng `06:45`, Ca Chiều `12:45`) cùng khả năng thêm/xóa/bật/tắt các ca tùy biến trực tiếp từ giao diện.
+- **Quy tắc kiểm tra chu kỳ tự động (Calendar Validation Matrix)**:
+  1. *Tháng hoạt động*: Tháng hiện tại phải thuộc danh sách tháng đã chọn (hoặc theo Preset học kỳ: HK1 T9-T1, HK2 T3-T6, Cả năm T9-T6, hoặc Quanh năm 12 tháng).
+  2. *Thứ trong tuần*: Ngày hiện tại phải nằm trong các ngày học (mặc định: Thứ 2 đến Thứ 7).
+  3. *Lọc ngày nghỉ lễ & Ghi đè*: Tự động bỏ qua các ngày nghỉ lễ quốc gia hoặc ngày nghỉ được ghi đè thủ công (`force_off`).
+  4. *Quét bù linh hoạt*: Cho phép bật quét bù (`force_scan`) cho ngày Chủ nhật hoặc ngày nghỉ đặc biệt nếu nhà trường tổ chức học bù.
+- **Kích hoạt quét thử nghiệm tức thì**: Cung cấp nút quét thử trực tiếp từ giao diện Lịch Quét để kiểm tra kết nối hệ thống mà không cần chờ tới mốc cronjob.
 
 ### Thuật toán Đếm Sĩ Số: Chế Độ Tần Số Trọng Số Tin Cậy (Confidence-Weighted Frequency Mode)
 Đối với mỗi phòng học, sau $N$ lượt quét ($N \in [8, 10]$):
@@ -255,6 +278,36 @@ erDiagram
     }
 ```
 
+### 4.2 Cấu Trúc File Cấu Hình Lịch Quét & Chu Kỳ Học Kỳ (`schedule_calendar_config.json`)
+
+Bên cạnh CSDL quan hệ SQLite, toàn bộ cấu hình lịch trình linh hoạt của trường học được lưu trữ độc lập tại `data/storage/schedule_calendar_config.json` để quản trị viên có thể tùy biến mà không cần can thiệp schema CSDL:
+
+```json
+{
+  "auto_schedule": true,
+  "active_months": [9, 10, 11, 12, 1, 2, 3, 4, 5, 6],
+  "selected_preset": "full_year",
+  "weekly_days": [0, 1, 2, 3, 4, 5],
+  "shifts": [
+    { "id": "morning", "name": "Ca Sáng", "time": "06:45", "enabled": true },
+    { "id": "afternoon", "name": "Ca Chiều", "time": "12:45", "enabled": true }
+  ],
+  "holidays": [
+    { "date": "2026-11-20", "name": "Ngày Nhà Giáo Việt Nam" }
+  ],
+  "overrides": [
+    { "date": "2026-11-25", "type": "force_scan", "reason": "Quét bù ngày thi giữa kỳ" }
+  ],
+  "custom_events": []
+}
+```
+
+- **`auto_schedule`**: Công tắc master bật/tắt toàn bộ tiến trình quét điểm danh tự động của APScheduler.
+- **`active_months` & `selected_preset`**: Các tháng học tập trong năm học (Học kỳ 1, Học kỳ 2, Cả năm trừ hè, Quanh năm).
+- **`weekly_days`**: Các thứ điểm danh trong tuần (0: Thứ Hai đến 5: Thứ Bảy, 6: Chủ Nhật).
+- **`shifts`**: Danh sách ca quét linh hoạt với định dạng `HH:MM`. Cho phép thêm không giới hạn các ca quét bổ sung.
+- **`holidays` & `overrides`**: Danh mục ngày nghỉ lễ toàn quốc và các lệnh ghi đè ngày (`force_off`: nghỉ đột xuất, `force_scan`: học bù/quét bù).
+
 ---
 
 ## 📂 5. BẢN ĐỒ MÃ NGUỒN CHUẨN HÓA (DIRECTORY MAP)
@@ -263,15 +316,26 @@ erDiagram
 hethongdiemdanh-dieucai/
 ├── 🎨 frontend/                             # Giao diện người dùng Web SPA (HTML5, Vanilla CSS, JS)
 │   ├── index.html                          # Dashboard theo dõi sĩ số toàn trường trực quan
-│   ├── login.html                          # Giao diện đăng nhập an toàn
-│   ├── classrooms.html                     # Quản lý danh sách lớp học & phân chia ca học
+│   ├── classrooms.html                     # Quản lý danh mục phòng học vật lý & camera gán phòng
+│   ├── classes.html                        # Quản lý danh sách lớp học (Khối 10, 11, 12, GVCN, phân phòng)
+│   ├── schedule.html                       # Lịch quét điểm danh AI & cấu hình chu kỳ (Ma trận tháng, ca quét động)
 │   ├── cameras.html                        # Giám sát Ma Trận Camera Wall & Live Stream
 │   ├── reports.html                        # Báo cáo tổng hợp, lọc theo ngày & xuất Excel
+│   ├── notifications.html                  # Nhật ký thông báo tự động (Đã tinh giản tab lịch trình)
 │   ├── settings.html                       # Cấu hình hệ thống, quản lý người dùng, Zalo & Email
-│   ├── notifications.html                  # Nhật ký thông báo tự động
-│   ├── css/                                # Hệ thống Design System: Glassmorphism, Biến CSS, Reset
+│   ├── login.html                          # Giao diện đăng nhập an toàn
+│   ├── forgot-password.html                # Quên mật khẩu & gửi link xác thực
+│   ├── reset-password.html                 # Đặt lại mật khẩu mới qua token
+│   ├── css/                                # Hệ thống Design System & Stylesheet:
+│   │   ├── schedule.css                    # Giao diện ma trận lịch tháng, presets chu kỳ & ca quét động
+│   │   ├── classes.css                     # Giao diện quản lý danh sách lớp học & phân bổ phòng
+│   │   ├── layout/app-shell.css            # Khung sườn Sidebar chuẩn hóa 7 mục, cố định không thu phóng
+│   │   └── components/                     # Modal thông báo, Skeleton loading, Dialog xác nhận
 │   └── js/                                 # Module JavaScript phân tách rõ trách nhiệm:
+│       ├── schedule.js                     # Điều phối ma trận lịch tháng, cấu hình ca quét, ngày nghỉ/quét bù
+│       ├── classes.js                      # Điều phối CRUD danh sách lớp học
 │       ├── api.js                          # API Client trung tâm (fetchAPI với credentials: include)
+│       ├── shared/app-shell.js             # Bộ nạp Sidebar đồng bộ trên toàn bộ 8 trang HTML
 │       └── modules/                        # Các controller nghiệp vụ (cameras, dashboard, auth)
 │
 ├── ⚙️ backend/app/                          # Mã nguồn Backend máy chủ FastAPI
@@ -280,9 +344,10 @@ hethongdiemdanh-dieucai/
 │   │   ├── deps.py                         # Dependency Injection: Cấp phát DB Session, Xác thực User
 │   │   ├── security.py                     # Bộ lọc an ninh: Rate-limit, Masking URL, Chống SSRF/LFI
 │   │   └── routers/                        # REST API phân tách theo từng miền chức năng:
+│   │       ├── schedule.py                 # API Ma trận lịch tháng, presets chu kỳ, ca quét, ghi đè ngày
 │   │       ├── attendance.py               # API Quét điểm danh & Điều khiển phiên làm việc
 │   │       ├── cameras.py                  # API CRUD Camera, NVR Discovery & Snapshot Live
-│   │       ├── classrooms.py               # API Quản lý danh mục phòng học
+│   │       ├── classrooms.py               # API Quản lý danh mục phòng học & lớp học
 │   │       ├── reports.py                  # API Truy vấn lịch sử & Tải báo cáo Excel
 │   │       ├── auth.py                     # API Đăng nhập, Đăng xuất, Phân quyền RBAC
 │   │       ├── backup.py                   # API Sao lưu CSDL cục bộ & Đồng bộ Google Drive
@@ -295,11 +360,12 @@ hethongdiemdanh-dieucai/
 │   │   ├── raw_ai_engine.py                # Thuật toán vẽ đối chứng chấm neon AI không che lấp
 │   │   └── relay_service.py                # Giao tiếp điều khiển đèn tín hiệu hồng ngoại camera
 │   ├── services/                           # Dịch vụ tích hợp ngoại vi
+│   │   ├── schedule_service.py             # Lõi tính toán lịch quét, chu kỳ học kỳ, ngày nghỉ/quét bù & JSON config
+│   │   ├── scheduler.py                    # Trình lập lịch APScheduler đồng bộ động các mốc ca quét
 │   │   ├── zalo_service.py                 # Tích hợp cổng Zalo Bot Gateway / Zalo OA
 │   │   ├── email_service.py                # Tích hợp SMTP gửi thư điện tử cho BGH
 │   │   ├── excel_exporter.py               # Xuất file báo cáo Excel chuẩn Sở GD&ĐT
-│   │   ├── gdrive_service.py               # Tích hợp OAuth 2.0 sao lưu Google Drive
-│   │   └── scheduler.py                    # Trình lập lịch tự động quét 06:45 AM (APScheduler)
+│   │   └── gdrive_service.py               # Tích hợp OAuth 2.0 sao lưu Google Drive
 │   ├── database/                           # Quản lý tầng dữ liệu
 │   │   ├── models.py                       # Khai báo các bảng ORM (Classroom, Session, User,...)
 │   │   └── db_session.py                   # Kết nối SessionLocal, Khởi tạo bảng & Seed dữ liệu
@@ -311,13 +377,14 @@ hethongdiemdanh-dieucai/
 │   ├── database/attendance.db              # Tệp tin CSDL SQLite chính thức
 │   ├── models/yolo26m.pt                   # Trọng số mô hình AI dự phòng cục bộ (44.25 MB)
 │   ├── storage/                            # Dữ liệu ảnh captures, ảnh đối chứng, file Excel
+│   │   └── schedule_calendar_config.json   # Tệp lưu cấu hình chu kỳ năm học & ca quét động
 │   └── dataset/                            # Bộ dữ liệu hình ảnh máy học phục vụ huấn luyện
 │
 ├── 🐳 docker/                               # Cấu hình đóng gói Container
 │   ├── backend/Dockerfile                  # Dockerfile tối ưu Python 3.10 FastAPI & PyTorch
 │   └── frontend/nginx.conf                 # Cấu hình Nginx Reverse Proxy & Security Headers
 │
-├── 🧪 tests/                                # Bộ kiểm thử tự động toàn diện (36/36 tests PASSED)
+├── 🧪 tests/                                # Bộ kiểm thử tự động toàn diện
 │   ├── conftest.py                         # Fixtures cô lập CSDL kiểm thử và bật Test Debug Mode
 │   ├── test_attendance_engine.py           # Kiểm tra động cơ điểm danh tự động
 │   ├── test_camera_management.py           # Kiểm tra nghiệp vụ camera & kết nối

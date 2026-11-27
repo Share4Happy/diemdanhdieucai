@@ -77,6 +77,18 @@
                         </a>
                     </li>
                     <li class="sidebar-nav-item">
+                        <a href="classes.html" class="sidebar-nav-link">
+                            <span class="sidebar-nav-icon"><i class="fa-solid fa-school"></i></span>
+                            <span class="sidebar-nav-text">Quản lý lớp học</span>
+                        </a>
+                    </li>
+                    <li class="sidebar-nav-item">
+                        <a href="schedule.html" class="sidebar-nav-link">
+                            <span class="sidebar-nav-icon"><i class="fa-solid fa-calendar-days"></i></span>
+                            <span class="sidebar-nav-text">Lịch Quét</span>
+                        </a>
+                    </li>
+                    <li class="sidebar-nav-item">
                         <a href="cameras.html" class="sidebar-nav-link">
                             <span class="sidebar-nav-icon"><i class="fa-solid fa-video"></i></span>
                             <span class="sidebar-nav-text">Quản lý camera</span>
@@ -363,6 +375,9 @@
                                 <div class="table-search-box">
                                     <i class="fa-solid fa-magnifying-glass search-icon"></i>
                                     <input type="text" id="classSearchInput" class="table-search-input" placeholder="Tìm tên lớp, phòng...">
+                                    <button type="button" class="btn-clear-search" id="btnClearClassSearch" title="Xóa tìm kiếm" style="display: none;">
+                                        <i class="fa-solid fa-xmark"></i>
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -408,7 +423,7 @@
                     <h3 id="modalClassTitle" style="margin: 0; font-size: 1.15rem; font-weight: 700;">Chi Tiết Ảnh Đối Chứng Điểm Danh</h3>
                     <p id="modalClassSub" style="margin: 4px 0 0 0; font-size: 0.875rem; color: var(--text-muted);"></p>
                 </div>
-                <button class="modal-close" id="modalClose" type="button">&times;</button>
+                <button class="modal-close" id="modalClose" type="button" onclick="window.closeDetailModal ? window.closeDetailModal() : (document.getElementById('imageModal').style.display='none')" aria-label="Đóng">&times;</button>
             </div>
             <div class="modal-body">
                 <div class="comparison-view-grid">
@@ -463,7 +478,7 @@
                     <button class="btn btn-warning" type="button" id="btnModalOverride" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 600;">
                         <i class="fa-solid fa-user-pen"></i> Sửa Sĩ Số
                     </button>
-                    <button class="btn btn-secondary" type="button" id="modalCloseBtn">Đóng</button>
+                    <button class="btn btn-secondary" type="button" id="modalCloseBtn" onclick="window.closeDetailModal ? window.closeDetailModal() : (document.getElementById('imageModal').style.display='none')">Đóng</button>
                 </div>
             </div>
         </div>
@@ -495,7 +510,7 @@
                         <i class="fa-solid fa-expand"></i>
                     </button>
                     <div style="width: 1px; height: 22px; background: #e2e8f0; margin: 0 4px;"></div>
-                    <button type="button" class="modal-close modal-close-btn" id="imgModalCloseBtn" onclick="closeImgModal()" aria-label="Đóng">&times;</button>
+                    <button type="button" class="modal-close modal-close-btn" id="imgModalCloseBtn" onclick="window.closeImgModal ? window.closeImgModal() : (document.getElementById('imgModal').style.display='none')" aria-label="Đóng">&times;</button>
                 </div>
             </div>
             <div class="zoom-viewport" id="imgZoomViewport">
@@ -529,7 +544,7 @@
                         </div>
                     </div>
                 </div>
-                <button id="progCloseBtn" class="progress-modal-close-btn" type="button" title="Đóng" disabled>
+                <button id="progCloseBtn" class="progress-modal-close-btn" type="button" title="Đóng cửa sổ tiến trình" onclick="window.ProgressModal ? window.ProgressModal.close() : (document.getElementById('actionProgressModalBackdrop').classList.remove('active'))">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
@@ -642,12 +657,12 @@
     <div id="toast-container"></div>
 
     <script type="module" src="js/shared/auth-guard.js?v=2.5"></script>
-    <script src="js/shared/app-shell.js?v=4.0"></script>
+    <script src="js/shared/app-shell.js?v=5.0"></script>
     <script src="js/shared/header-actions.js?v=2.2"></script>
     <!-- Chart.js Engine (Local + Offline First) -->
     <script src="js/libs/chart.umd.min.js"></script>
-    <script type="module" src="js/components/progress_modal.js?v=6.0"></script>
-    <script type="module" src="js/dashboard.js?v=6.0"></script>
+    <script type="module" src="js/components/progress_modal.js?v=7.0"></script>
+    <script type="module" src="js/dashboard.js?v=7.0"></script>
 </body>
 
 </html>

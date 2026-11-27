@@ -145,6 +145,7 @@ class Settings(BaseModel):
     SCAN_TIME_MORNING: str = "06:45"
     SCAN_TIME_AFTERNOON: str = "12:45"
     AUTO_SCAN_ENABLED: bool = True
+    AFTERNOON_SCAN_ENABLED: bool = True
     ZALO_SCHOOL_TEMPLATE: str = ""
     ZALO_CLASS_TEMPLATE: str = ""
     EMAIL_SUBJECT_TEMPLATE: str = ""

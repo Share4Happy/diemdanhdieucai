@@ -1,0 +1,898 @@
+/**
+ * =========================================================================
+ * CSS TRANG LỊCH QUÉT ĐIỂM DANH AI - THPT ĐIỀU CẢI (VERSION 2.0)
+ * Đồng bộ 100% với Design System của hệ thống (App Shell, Cards, Buttons)
+ * =========================================================================
+ */
+
+.schedule-page-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 1.5rem;
+    align-items: start;
+    margin-bottom: 2rem;
+}
+
+@media (max-width: 1200px) {
+    .schedule-page-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* =========================================================================
+   1. KHUNG LỊCH CHÍNH (CALENDAR CONTAINER)
+   ========================================================================= */
+
+.calendar-card {
+    background: #ffffff;
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: var(--radius, 12px);
+    box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.08));
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Banner Tiêu Đề Tháng - Màu xanh Navy chuẩn theo thương hiệu THPT Điều Cải */
+.calendar-banner {
+    background: linear-gradient(135deg, #1d4ed8 0%, #1e293b 100%);
+    color: #ffffff;
+    padding: 0.95rem 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.calendar-banner-left {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+}
+
+.cal-nav-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.cal-nav-btn:hover {
+    background: rgba(255, 255, 255, 0.25);
+    border-color: rgba(255, 255, 255, 0.4);
+    transform: translateY(-1px);
+}
+
+.cal-title-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.cal-month-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: #ffffff;
+    margin: 0;
+}
+
+.btn-today-pill {
+    background: rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #ffffff;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.btn-today-pill:hover {
+    background: #ffffff;
+    color: #1e40af;
+}
+
+.calendar-banner-right {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.cal-select {
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: #0f172a;
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 5px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    outline: none;
+}
+
+/* Hàng tiêu đề 7 cột thứ trong tuần */
+.calendar-weekdays-row {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.cal-weekday-col {
+    padding: 0.7rem 0.5rem;
+    text-align: center;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #475569;
+    border-right: 1px solid #f1f5f9;
+}
+
+.cal-weekday-col:last-child {
+    border-right: none;
+}
+
+/* Cột Chủ Nhật màu đỏ nổi bật */
+.cal-weekday-col.is-sunday {
+    color: #dc2626;
+    font-weight: 700;
+}
+
+/* =========================================================================
+   2. LƯỚI MA TRẬN NGÀY (CALENDAR DAYS GRID)
+   ========================================================================= */
+
+.calendar-days-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    background: #e2e8f0;
+    gap: 1px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.cal-day-cell {
+    background: #ffffff;
+    min-height: 92px;
+    padding: 0.45rem 0.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    cursor: pointer;
+    transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cal-day-cell:hover {
+    background: #f8fafc;
+}
+
+/* Ngày thuộc tháng trước hoặc tháng sau */
+.cal-day-cell.other-month {
+    background: #fafafa;
+    opacity: 0.5;
+}
+
+.cal-day-cell.other-month .cal-day-number {
+    color: #94a3b8 !important;
+}
+
+/* Ô ngày đang được chọn (Selected) - Viền đỏ bo góc như ảnh mẫu */
+.cal-day-cell.is-selected {
+    box-shadow: inset 0 0 0 2.5px #dc2626;
+    border-radius: 8px;
+    background: #fffafa !important;
+    z-index: 2;
+}
+
+/* Ô ngày hôm nay (Today) */
+.cal-day-cell.is-today .cal-day-number {
+    color: #2563eb;
+}
+
+.cal-day-cell.is-today::after {
+    content: "Hôm nay";
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+    font-size: 0.62rem;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 10px;
+}
+
+/* Phần trên của ô ngày: Số ngày to, in đậm */
+.cal-day-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 3px;
+}
+
+.cal-day-number {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.2;
+}
+
+/* Số ngày Chủ Nhật hiển thị màu đỏ */
+.cal-day-cell.is-sunday .cal-day-number {
+    color: #dc2626;
+}
+
+/* Phần giữa: Thông tin tên ngày lễ (nếu có) */
+.cal-day-event {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #b91c1c;
+    margin-top: 1px;
+    line-height: 1.2;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* Phần dưới: Badge lịch quét hoặc phiên đã quét */
+.cal-day-bottom {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin-top: auto;
+}
+
+/* Badge lịch quét AI hợp lệ (Xanh lá / Cyan) */
+.scan-badge-active {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 5px;
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    color: #047857;
+    font-size: 0.66rem;
+    font-weight: 600;
+    border-radius: 4px;
+    white-space: nowrap;
+}
+
+.scan-badge-active i {
+    font-size: 0.62rem;
+}
+
+/* Badge ngày nghỉ quét (Màu xám) */
+.scan-badge-off {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 4px;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 0.63rem;
+    font-weight: 500;
+    border-radius: 4px;
+    white-space: nowrap;
+}
+
+/* Badge ngày nghỉ lễ (Màu cam/đỏ) */
+.scan-badge-holiday {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 4px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+    font-size: 0.63rem;
+    font-weight: 600;
+    border-radius: 4px;
+    white-space: nowrap;
+}
+
+/* Badge ngày ghi đè thủ công */
+.scan-badge-override {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 4px;
+    background: #faf5ff;
+    border: 1px solid #e9d5ff;
+    color: #7e22ce;
+    font-size: 0.63rem;
+    font-weight: 600;
+    border-radius: 4px;
+    white-space: nowrap;
+}
+
+/* Badge phiên điểm danh thực tế đã chạy trong quá khứ */
+.scan-badge-done {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 4px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1d4ed8;
+    font-size: 0.63rem;
+    font-weight: 600;
+    border-radius: 4px;
+    white-space: nowrap;
+}
+
+/* Chú giải chân lịch (Footer Legend) */
+.calendar-legend-bar {
+    padding: 0.75rem 1.15rem;
+    background: #ffffff;
+    border-top: 1px solid #e2e8f0;
+    display: flex;
+    align-items: center;
+    gap: 1.15rem;
+    flex-wrap: wrap;
+    font-size: 0.75rem;
+    color: #475569;
+}
+
+.legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.legend-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+}
+
+.legend-dot.green { background: #10b981; }
+.legend-dot.gray { background: #94a3b8; }
+.legend-dot.red { background: #ef4444; }
+.legend-dot.purple { background: #a855f7; }
+.legend-dot.blue { background: #3b82f6; }
+
+/* =========================================================================
+   3. BẢNG CẤU HÌNH BÊN PHẢI (SIDEBAR CONFIG PANEL)
+   ========================================================================= */
+
+.schedule-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.config-card {
+    background: #ffffff;
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: var(--radius, 12px);
+    padding: 1.15rem;
+    box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.08));
+}
+
+.config-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.85rem;
+    padding-bottom: 0.55rem;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.config-card-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+}
+
+.config-card-title i {
+    color: var(--primary, #2563eb);
+}
+
+/* Switch bật/tắt toàn hệ thống */
+.main-switch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 0.65rem 0.85rem;
+    margin-bottom: 0.85rem;
+}
+
+.main-switch-label {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.main-switch-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #0f172a;
+}
+
+.main-switch-desc {
+    font-size: 0.72rem;
+    color: #64748b;
+}
+
+/* Switch UI đồng bộ notifications.html */
+.switch-ui {
+    position: relative;
+    display: inline-block;
+    width: 44px;
+    height: 24px;
+    flex-shrink: 0;
+}
+
+.switch-ui input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.slider-round {
+    position: absolute;
+    cursor: pointer;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-color: #cbd5e1;
+    transition: .25s ease;
+    border-radius: 24px;
+}
+
+.slider-round:before {
+    position: absolute;
+    content: "";
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    transition: .25s ease;
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+
+.switch-ui input:checked + .slider-round {
+    background-color: var(--primary, #2563eb);
+}
+
+.switch-ui input:checked + .slider-round:before {
+    transform: translateX(20px);
+}
+
+/* Presets chu kỳ tháng (Học kỳ 1, Học kỳ 2, v.v.) */
+.presets-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    margin-bottom: 0.85rem;
+}
+
+.preset-chip-btn {
+    text-align: left;
+    padding: 0.65rem 0.95rem;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: #334155;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+}
+
+.preset-chip-btn:hover {
+    border-color: #3b82f6;
+    background: #f8fafc;
+    color: #1d4ed8;
+    transform: translateY(-1px);
+}
+
+.preset-chip-btn.active {
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
+    border-color: #1e40af !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.38), 0 0 0 2px rgba(147, 197, 253, 0.5) !important;
+    transform: translateY(-1px);
+}
+
+.preset-chip-btn.active strong,
+.preset-chip-btn.active span {
+    color: #ffffff !important;
+}
+
+.preset-chip-btn.active::after {
+    content: "✓ Đang chọn";
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.22);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    padding: 2px 7px;
+    border-radius: 12px;
+    color: #ffffff;
+    letter-spacing: 0.02em;
+    flex-shrink: 0;
+}
+
+/* Lưới 12 nút tháng (Month Chips Grid) */
+.month-chips-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #475569;
+    margin-bottom: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.month-chips-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    margin-bottom: 0.65rem;
+}
+
+.month-chip {
+    padding: 7px 3px;
+    text-align: center;
+    font-size: 0.76rem;
+    font-weight: 600;
+    border-radius: 6px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #64748b;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    user-select: none;
+}
+
+.month-chip:hover {
+    border-color: #cbd5e1;
+    color: #1e293b;
+}
+
+.month-chip.active {
+    background: var(--primary, #2563eb);
+    border-color: var(--primary, #2563eb);
+    color: #ffffff;
+    box-shadow: 0 1px 3px rgba(37, 99, 235, 0.3);
+}
+
+.month-summary-badge {
+    font-size: 0.72rem;
+    color: #047857;
+    background: #ecfdf5;
+    padding: 4px 7px;
+    border-radius: 4px;
+    display: block;
+    margin-bottom: 0.85rem;
+    font-weight: 500;
+}
+
+/* Nhóm chọn ngày trong tuần (T2 - T7) */
+.weekday-chips-grid {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 0.85rem;
+}
+
+.weekday-chip {
+    flex: 1;
+    padding: 5px 0;
+    text-align: center;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border-radius: 6px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #64748b;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    user-select: none;
+}
+
+.weekday-chip.active {
+    background: var(--primary, #2563eb);
+    border-color: var(--primary, #2563eb);
+    color: #ffffff;
+}
+
+/* Khung giờ ca sáng, ca chiều */
+.shifts-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    margin-bottom: 0.85rem;
+}
+
+.shift-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 6px 9px;
+    gap: 8px;
+}
+
+.shift-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #1e293b;
+}
+
+.shift-time-input {
+    width: 90px;
+    padding: 3px 6px;
+    border-radius: 4px;
+    border: 1px solid #cbd5e1;
+    font-size: 0.83rem;
+    font-weight: 600;
+    color: #0f172a;
+    text-align: center;
+    outline: none;
+}
+
+.shift-time-input:focus {
+    border-color: var(--primary, #2563eb);
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+}
+
+.shift-name-input {
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #1e293b;
+    padding: 3px 6px;
+    border-radius: 4px;
+    width: 105px;
+    transition: all 0.15s ease;
+}
+
+.shift-name-input:focus {
+    border-color: var(--primary, #2563eb);
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+}
+
+.shift-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.shift-delete-btn {
+    width: 26px;
+    height: 26px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #94a3b8;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 0.78rem;
+    transition: all 0.15s ease;
+}
+
+.shift-delete-btn:hover {
+    color: #ef4444;
+    background: #fee2e2;
+    border-color: #fecaca;
+}
+
+/* Card chi tiết ngày đang chọn (Selected Day Inspector) */
+.selected-day-details {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 0.75rem;
+    margin-bottom: 0.75rem;
+}
+
+.selected-day-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 3px;
+}
+
+.selected-day-status-pill {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 12px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    margin-bottom: 5px;
+}
+
+.selected-day-status-pill.active {
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid #a7f3d0;
+}
+
+.selected-day-status-pill.inactive {
+    background: #f1f5f9;
+    color: #64748b;
+    border: 1px solid #e2e8f0;
+}
+
+.selected-day-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+/* =========================================================================
+   6. DANH SÁCH LỊCH QUÉT TÙY CHỈNH / QUÉT BÙ (CUSTOM SCHEDULES)
+   ========================================================================= */
+.custom-schedule-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 280px;
+    overflow-y: auto;
+    padding-right: 2px;
+}
+
+.custom-sched-item {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 0.65rem 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    transition: all 0.15s ease;
+}
+
+.custom-sched-item:hover {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+}
+
+.custom-sched-info {
+    min-width: 0;
+    flex: 1;
+}
+
+.custom-sched-title-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 2px;
+}
+
+.custom-sched-title {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #1e293b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.custom-sched-badge {
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 10px;
+    white-space: nowrap;
+}
+
+.custom-sched-badge.scan {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.custom-sched-badge.off {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.custom-sched-dates {
+    font-size: 0.75rem;
+    color: #64748b;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.custom-sched-delete-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #94a3b8;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    flex-shrink: 0;
+}
+
+.custom-sched-delete-btn:hover {
+    background: #fee2e2;
+    color: #dc2626;
+    border-color: #fecaca;
+}
+
+/* =========================================================================
+   7. MODAL THÊM LỊCH QUÉT (ADD SCHEDULE MODAL)
+   ========================================================================= */
+.schedule-type-toggle .type-pill-label {
+    transition: all 0.15s ease;
+}
+
+.schedule-type-toggle .type-pill-label:hover {
+    border-color: #94a3b8;
+}
+
+.schedule-type-toggle .type-pill-label.is-active {
+    border-color: #10b981 !important;
+    background: #ecfdf5 !important;
+    color: #065f46 !important;
+    box-shadow: 0 0 0 1px #10b981;
+}
+
+.schedule-type-toggle .type-pill-label.is-active.is-off {
+    border-color: #ef4444 !important;
+    background: #fef2f2 !important;
+    color: #991b1b !important;
+    box-shadow: 0 0 0 1px #ef4444;
+}
+
+.range-tab-btn.active {
+    background: #ffffff !important;
+    color: #1e293b !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+#addScheduleModal {
+    z-index: 9999;
+}
+
+#addScheduleModal.active {
+    display: flex !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+}
+
+#addScheduleModal.active .modal-container {
+    transform: translateY(0) !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+}
