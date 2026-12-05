@@ -112,6 +112,7 @@ def test_format_storage_url_checks_existence(tmp_path, monkeypatch):
     existing.write_bytes(b"img")
 
     assert format_storage_url(str(existing)).startswith("/storage/annotated/2026-12-05/lop1.jpg?t=")
+    assert format_storage_url("D:/OldServer/storage/annotated/2026-12-05/lop1.jpg").startswith("/storage/annotated/2026-12-05/lop1.jpg?t=")
     assert format_storage_url("/storage/annotated/2026-11-01/missing.jpg") == ""
 
 

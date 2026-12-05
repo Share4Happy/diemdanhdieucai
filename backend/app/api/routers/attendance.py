@@ -31,7 +31,14 @@ def _resolve_local_storage_path(file_path: str) -> Optional[Path]:
         return settings.STORAGE_DIR / s[len("/storage/"):].lstrip("/")
     if s.startswith("storage/"):
         return settings.STORAGE_DIR / s[len("storage/"):].lstrip("/")
-    return Path(file_path)
+    direct = Path(file_path)
+    if direct.exists():
+        return direct
+    if "/storage/" in s:
+        rel_sub = s.split("/storage/", 1)[1].lstrip("/")
+        if rel_sub:
+            return settings.STORAGE_DIR / rel_sub
+    return direct
 
 
 def format_storage_url(file_path: Optional[str], add_timestamp: bool = True) -> str:
@@ -52,15 +59,16 @@ def format_storage_url(file_path: Optional[str], add_timestamp: bool = True) -> 
     elif s.startswith("storage/"):
         url = "/" + s
     else:
-        p = Path(file_path)
         try:
-            rel = p.relative_to(settings.STORAGE_DIR).as_posix()
+            rel = local_path.relative_to(settings.STORAGE_DIR).as_posix()
             url = f"/storage/{rel}"
         except Exception:
             storage_str = str(settings.STORAGE_DIR).replace("\\", "/").rstrip("/")
             if s.startswith(storage_str):
                 sub = s[len(storage_str):].lstrip("/")
                 url = f"/storage/{sub}"
+            elif "/storage/" in s:
+                url = "/storage/" + s.split("/storage/", 1)[1].lstrip("/")
             else:
                 url = s
 

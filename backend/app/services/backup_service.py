@@ -320,8 +320,8 @@ class BackupService:
             self._get_sqlite_backup_copy(emergency_snap)
 
         # 3. Phục hồi
+        temp_extract = self.backups_dir / f"_extract_{now.strftime('%Y%m%d_%H%M%S')}"
         try:
-            temp_extract = self.backups_dir / f"_extract_{now.strftime('%Y%m%d_%H%M%S')}"
             temp_extract.mkdir(parents=True, exist_ok=True)
 
             with zipfile.ZipFile(zip_path, "r") as zf:
@@ -384,9 +384,6 @@ class BackupService:
                     if dest_dir != settings.REPORTS_DIR:
                         restored_images += 1
 
-            # Dọn thư mục tạm giải nén
-            shutil.rmtree(temp_extract, ignore_errors=True)
-
             logger.info(f"Phục hồi thành công hệ thống từ bản sao lưu: {filename} ({restored_images} ảnh)")
             return {
                 "success": True,
@@ -404,6 +401,8 @@ class BackupService:
                 except Exception:
                     pass
             return {"success": False, "message": f"Lỗi khi khôi phục dữ liệu: {str(e)}"}
+        finally:
+            shutil.rmtree(temp_extract, ignore_errors=True)
 
     def delete_backup(self, filename: str) -> Dict[str, Any]:
         """Xóa file bản sao lưu ở local (nếu có) và trên Google Drive (nếu kết nối)."""
