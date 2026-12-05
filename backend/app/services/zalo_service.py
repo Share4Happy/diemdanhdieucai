@@ -1,10 +1,11 @@
-﻿import json
+import json
 import requests
 from typing import Dict, Any, Optional
 from pathlib import Path
 from datetime import datetime
 
 from config.settings import settings
+from config.zalo_runtime_store import sync_runtime_zalo
 from config.logging_config import logger
 from database.db_session import SessionLocal
 from database.models import AttendanceSession, AttendanceDetail, Classroom
@@ -375,6 +376,7 @@ class ZaloNotificationService:
         - Đợt <= 5 SĐT: gateway xử lý đồng bộ, trả kết quả chi tiết từng recipient
         - Đợt 6-10 SĐT: gateway trả campaign_id (HTTP 202), xử lý nền
         """
+        sync_runtime_zalo(settings)
         base_url = (api_base_url or settings.ZALO_BOT_API_BASE_URL or "").rstrip("/")
         bot = bot_id or settings.ZALO_BOT_ID
         key = api_key or settings.ZALO_BOT_API_KEY
@@ -489,6 +491,7 @@ class ZaloNotificationService:
         if not settings.ENABLE_ZALO_NOTIFICATION:
             logger.info("[ZALO-LOG] Tính năng gửi Zalo đang tắt trong cấu hình.")
             return {"success": False, "message": "Tính năng gửi Zalo đang tắt."}
+        sync_runtime_zalo(settings)
 
         mode = settings.ZALO_NOTIFICATION_TYPE.upper()
         if mode == "BOT_API":
@@ -674,6 +677,7 @@ class ZaloNotificationService:
         return {}
 
     def get_status(self) -> Dict[str, Any]:
+        sync_runtime_zalo(settings)
         recipients = []
         raw = (settings.ZALO_RECIPIENTS_JSON or "").strip()
         if raw:

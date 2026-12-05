@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 
 RUNTIME_FILE = "zalo_runtime_config.json"
+_last_loaded_mtime = None
 
 FIELDS = (
     "ENABLE_ZALO_NOTIFICATION",
@@ -27,12 +28,10 @@ def _get_zalo_path(settings) -> Path:
     return target
 
 
-def load_runtime_zalo(settings) -> None:
-    """Ghi de cau hinh Zalo trong settings bang gia tri da luu runtime (neu co)."""
-    path = _get_zalo_path(settings)
-    if not path.exists():
-        return
+def _apply_runtime_file(settings, path: Path) -> None:
+    global _last_loaded_mtime
     try:
+        mtime = path.stat().st_mtime
         data = json.loads(path.read_text(encoding="utf-8"))
     except (json.JSONDecodeError, OSError):
         return
@@ -43,10 +42,33 @@ def load_runtime_zalo(settings) -> None:
         if field == "ZALO_BOT_API_BASE_URL" and isinstance(value, str) and "localhost:3000" in value:
             value = "https://sms-service.talab.io.vn/api/gateway/v1.0"
         setattr(settings, field, value if not isinstance(value, str) else value.strip())
+    _last_loaded_mtime = mtime
+
+
+def load_runtime_zalo(settings) -> None:
+    """Ghi de cau hinh Zalo trong settings bang gia tri da luu runtime (neu co)."""
+    path = _get_zalo_path(settings)
+    if not path.exists():
+        return
+    _apply_runtime_file(settings, path)
+
+
+def sync_runtime_zalo(settings) -> None:
+    """Nap lai cau hinh Zalo neu file runtime thay doi (dong bo giua cac worker)."""
+    path = _get_zalo_path(settings)
+    if not path.exists():
+        return
+    try:
+        mtime = path.stat().st_mtime
+    except OSError:
+        return
+    if _last_loaded_mtime is None or mtime != _last_loaded_mtime:
+        _apply_runtime_file(settings, path)
 
 
 def save_runtime_zalo(settings) -> None:
     """Ghi cau hinh Zalo hien tai ra file JSON de khoi phuc sau khi khoi dong lai."""
+    global _last_loaded_mtime
     path = getattr(settings, "STORAGE_DIR", settings.BASE_DIR / "storage") / RUNTIME_FILE
     payload = {
         field: getattr(settings, field)
@@ -55,3 +77,7 @@ def save_runtime_zalo(settings) -> None:
     }
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    try:
+        _last_loaded_mtime = path.stat().st_mtime
+    except OSError:
+        pass

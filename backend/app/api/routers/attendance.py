@@ -23,11 +23,29 @@ class AttendanceOverrideRequest(BaseModel):
     present_count: int = Field(..., ge=0, description="Sĩ số có mặt thực tế sau khi giáo viên/quản trị viên điều chỉnh")
     reason: str = Field(..., min_length=2, description="Lý do điều chỉnh sĩ số (phục vụ kiểm toán hệ thống)")
 
+def _resolve_local_storage_path(file_path: str) -> Optional[Path]:
+    s = str(file_path).replace("\\", "/").strip()
+    if s.startswith("http://") or s.startswith("https://"):
+        return None
+    if s.startswith("/storage/"):
+        return settings.STORAGE_DIR / s[len("/storage/"):].lstrip("/")
+    if s.startswith("storage/"):
+        return settings.STORAGE_DIR / s[len("storage/"):].lstrip("/")
+    return Path(file_path)
+
+
 def format_storage_url(file_path: Optional[str], add_timestamp: bool = True) -> str:
-    """Chuyển đổi đường dẫn file cục bộ thành URL web /storage/... chuẩn xác, hỗ trợ thư mục đa tầng và chống cache."""
+    """Chuyển đổi đường dẫn file cục bộ thành URL web /storage/... chuẩn xác, trả rỗng nếu file không còn tồn tại."""
     if not file_path:
         return ""
     s = str(file_path).replace("\\", "/").strip()
+    if s.startswith("http://") or s.startswith("https://"):
+        return s
+
+    local_path = _resolve_local_storage_path(s)
+    if local_path is not None and not local_path.exists():
+        return ""
+
     url = ""
     if s.startswith("/storage/"):
         url = s
@@ -46,10 +64,9 @@ def format_storage_url(file_path: Optional[str], add_timestamp: bool = True) -> 
             else:
                 url = s
 
-    if add_timestamp:
-        p = Path(file_path)
+    if add_timestamp and local_path is not None:
         try:
-            mtime = int(p.stat().st_mtime * 1000) if p.exists() else int(time.time() * 1000)
+            mtime = int(local_path.stat().st_mtime * 1000)
             url += f"{'&' if '?' in url else '?'}t={mtime}"
         except Exception:
             pass
@@ -227,10 +244,10 @@ async def download_excel(db: Session = Depends(get_db)):
     raise HTTPException(status_code=404, detail="Chưa có file báo cáo Excel nào được xuất.")
 
 @router.get("/history")
-async def get_attendance_history(limit: int = 500, db: Session = Depends(get_db)):
-    """Lấy lịch sử điểm danh từ CSDL kèm đường dẫn ảnh đối chứng và thông tin kiểm toán (giới hạn tối đa 500 bản ghi)."""
-    limit = max(1, min(limit, 500))
-    details = (
+async def get_attendance_history(limit: int = 1000, scan_date: Optional[str] = None, db: Session = Depends(get_db)):
+    """Lấy lịch sử điểm danh từ CSDL kèm đường dẫn ảnh đối chứng và thông tin kiểm toán (hỗ trợ lọc theo ngày)."""
+    limit = max(1, min(limit, 5000))
+    query = (
         db.query(AttendanceDetail)
         .options(
             joinedload(AttendanceDetail.session),
@@ -238,6 +255,12 @@ async def get_attendance_history(limit: int = 500, db: Session = Depends(get_db)
         )
         .join(AttendanceSession)
         .join(Classroom)
+    )
+    if scan_date and scan_date.strip():
+        query = query.filter(AttendanceSession.scan_date == scan_date.strip())
+
+    details = (
+        query
         .order_by(AttendanceSession.id.desc(), Classroom.id.asc())
         .limit(limit)
         .all()

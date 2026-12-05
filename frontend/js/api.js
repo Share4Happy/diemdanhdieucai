@@ -124,7 +124,13 @@ export const AttendanceAPI = {
     get7DaysTrend: (options = {}) => fetchAPI('/api/attendance/trend-7days', options),
     triggerScan: () => fetchAPI('/api/attendance/trigger', { method: 'POST' }),
     getProgress: () => fetchAPI('/api/attendance/progress', { suppressAuthRedirect: true }),
-    getHistory: (limit = 150) => fetchAPI(`/api/attendance/history?limit=${limit}`),
+    getHistory: (options = {}) => {
+        const opts = typeof options === 'number' ? { limit: options } : (options || {});
+        const params = new URLSearchParams();
+        params.set('limit', String(opts.limit || 1000));
+        if (opts.scan_date) params.set('scan_date', opts.scan_date);
+        return fetchAPI(`/api/attendance/history?${params.toString()}`);
+    },
     clearHistory: () => fetchAPI('/api/attendance/clear-history', { method: 'DELETE' }),
     overrideDetail: (detailId, data) => fetchAPI(`/api/attendance/details/${detailId}/override`, { method: 'PUT', body: data }),
     getSessionById: (sessionId) => fetchAPI(`/api/attendance/sessions/${sessionId}`),

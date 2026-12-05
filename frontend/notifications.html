@@ -484,8 +484,16 @@
                             <div class="form-grid">
                                 <div class="form-group">
                                     <label>API Key (x-api-key):</label>
-                                    <input type="password" id="zaloBotKeyInput" class="form-control"
-                                        placeholder="Nhập API Key của Zalo Bot Gateway">
+                                    <div style="position: relative; display: flex; align-items: center;">
+                                        <input type="password" id="zaloBotKeyInput" class="form-control"
+                                            autocomplete="new-password" data-lpignore="true" spellcheck="false"
+                                            style="padding-right: 2.5rem;"
+                                            placeholder="Nhập API Key của Zalo Bot Gateway">
+                                        <button type="button" id="btnToggleZaloBotKey" title="Hiện/Ẩn API Key"
+                                            style="position: absolute; right: 0.6rem; background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 0.25rem;">
+                                            <i class="fa-solid fa-eye"></i>
+                                        </button>
+                                    </div>
                                 </div>
                                 <div class="form-group">
                                     <label><i class="fa-solid fa-robot"></i> Bot ID:</label>
@@ -566,6 +574,7 @@
                                 <div class="form-group">
                                     <label>Zalo OA Access Token:</label>
                                     <input type="password" id="zaloTokenInput" class="form-control"
+                                        autocomplete="new-password" data-lpignore="true" spellcheck="false"
                                         placeholder="Nhập OA Access Token từ Zalo Developers">
                                 </div>
                                 <div class="form-group">

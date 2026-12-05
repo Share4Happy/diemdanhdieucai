@@ -135,6 +135,28 @@ class BackupService:
                     for ef in excel_files:
                         zf.write(ef, arcname=f"reports/{ef.name}")
 
+                # Đóng gói ảnh gốc (bỏ qua latest/) và ảnh AI đã phân tích
+                image_count = 0
+                for src_root, arc_prefix in (
+                    (settings.CAPTURES_DIR, "storage/captures"),
+                    (settings.ANNOTATED_DIR, "storage/annotated"),
+                ):
+                    if not src_root.exists():
+                        continue
+                    for img_file in src_root.rglob("*"):
+                        if not img_file.is_file():
+                            continue
+                        rel = img_file.relative_to(src_root)
+                        if src_root == settings.CAPTURES_DIR and rel.parts and rel.parts[0] == "latest":
+                            continue
+                        zf.write(
+                            img_file,
+                            arcname=f"{arc_prefix}/{rel.as_posix()}",
+                            compress_type=zipfile.ZIP_STORED,
+                        )
+                        image_count += 1
+                meta["stats"]["total_images"] = image_count
+
             zip_size_bytes = zip_path.stat().st_size
             meta["zip_size_bytes"] = zip_size_bytes
             meta["zip_size_mb"] = round(zip_size_bytes / (1024 * 1024), 2)
@@ -343,13 +365,33 @@ class BackupService:
                     target_cfg.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(str(extracted_cfg), str(target_cfg))
 
+            # Khôi phục ảnh gốc, ảnh AI đã phân tích và báo cáo Excel (nếu có trong gói)
+            restored_images = 0
+            for src_dir, dest_dir in (
+                (temp_extract / "storage" / "captures", settings.CAPTURES_DIR),
+                (temp_extract / "storage" / "annotated", settings.ANNOTATED_DIR),
+                (temp_extract / "reports", settings.REPORTS_DIR),
+            ):
+                if not src_dir.exists():
+                    continue
+                for item in src_dir.rglob("*"):
+                    if not item.is_file():
+                        continue
+                    rel = item.relative_to(src_dir)
+                    target_item = dest_dir / rel
+                    target_item.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(str(item), str(target_item))
+                    if dest_dir != settings.REPORTS_DIR:
+                        restored_images += 1
+
             # Dọn thư mục tạm giải nén
             shutil.rmtree(temp_extract, ignore_errors=True)
 
-            logger.info(f"Phục hồi thành công hệ thống từ bản sao lưu: {filename}")
+            logger.info(f"Phục hồi thành công hệ thống từ bản sao lưu: {filename} ({restored_images} ảnh)")
             return {
                 "success": True,
-                "message": f"Đã phục hồi dữ liệu thành công từ bản sao lưu ({class_count} lớp học).",
+                "message": f"Đã phục hồi dữ liệu thành công từ bản sao lưu ({class_count} lớp học, {restored_images} ảnh).",
+                "restored_images": restored_images,
                 "emergency_snapshot": emergency_snap.name if emergency_snap.exists() else None
             }
         except Exception as e:

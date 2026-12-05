@@ -243,7 +243,10 @@ export async function loadAttendanceHistory() {
     tbody.innerHTML = SkeletonTemplates.reportTableRow().repeat(5);
 
     try {
-        const data = await AttendanceAPI.getHistory();
+        const data = await AttendanceAPI.getHistory({
+            limit: 1000,
+            scan_date: reportDateFilter || undefined
+        });
         allHistoryRows = data.records || [];
 
         if (allHistoryRows.length === 0) {
@@ -295,7 +298,7 @@ function initDbControlsEvents() {
         dateInput.addEventListener('change', (e) => {
             reportDateFilter = e.target.value || '';
             dbCurrentPage = 1;
-            applyDbFilters();
+            loadAttendanceHistory();
         });
     }
 
@@ -306,7 +309,7 @@ function initDbControlsEvents() {
             if (dateInput) dateInput.value = todayStr;
             reportDateFilter = todayStr;
             dbCurrentPage = 1;
-            applyDbFilters();
+            loadAttendanceHistory();
         });
     }
 
@@ -316,7 +319,7 @@ function initDbControlsEvents() {
             if (dateInput) dateInput.value = '';
             reportDateFilter = '';
             dbCurrentPage = 1;
-            applyDbFilters();
+            loadAttendanceHistory();
         });
     }
 
@@ -381,7 +384,7 @@ function initDbControlsEvents() {
             if (searchInput) searchInput.value = '';
             if (btnClearSearch) btnClearSearch.style.display = 'none';
 
-            applyDbFilters();
+            loadAttendanceHistory();
         });
     }
 }
@@ -1538,7 +1541,12 @@ async function loadGDriveStatus() {
                 }
                 if (folderInfo) {
                     const fText = res.folder_id ? `Thư mục ID: ${res.folder_id}` : 'Thư mục: My Drive (Gốc)';
-                    folderInfo.innerHTML = `<i class="fa-solid fa-folder-tree"></i> ${esc(fText)}`;
+                    const folderUrl = res.folder_url || (
+                        res.folder_id
+                            ? `https://drive.google.com/drive/folders/${encodeURIComponent(res.folder_id)}`
+                            : 'https://drive.google.com/drive/my-drive'
+                    );
+                    folderInfo.innerHTML = `<i class="fa-solid fa-folder-tree"></i> ${esc(fText)} <a href="${esc(folderUrl)}" target="_blank" rel="noopener noreferrer" style="margin-left: 6px; color: #15803d; font-weight: 600; text-decoration: underline;">Mở trên Drive <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.72rem;"></i></a>`;
                 }
             } else {
                 badge.innerHTML = '<i class="fa-solid fa-circle-pause"></i> Chưa kết nối';

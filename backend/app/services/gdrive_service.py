@@ -46,12 +46,19 @@ class GoogleDriveService:
         return bool(data.get("refresh_token"))
 
     def status(self) -> Dict[str, Any]:
+        folder_id = (settings.GOOGLE_DRIVE_FOLDER_ID or "").strip()
+        folder_url = (
+            f"https://drive.google.com/drive/folders/{folder_id}"
+            if folder_id
+            else "https://drive.google.com/drive/my-drive"
+        )
         return {
             "success": True,
             "configured": self.is_configured(),
             "connected": self.is_connected(),
             "account_email": self._load_store().get("account_email", ""),
-            "folder_id": settings.GOOGLE_DRIVE_FOLDER_ID or "",
+            "folder_id": folder_id,
+            "folder_url": folder_url,
             "remote_only": settings.GOOGLE_DRIVE_REMOTE_ONLY,
             "redirect_uri": settings.GOOGLE_DRIVE_REDIRECT_URI,
         }

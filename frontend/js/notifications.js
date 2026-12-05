@@ -93,6 +93,18 @@ function setupEventListeners() {
         if (el) el.addEventListener('input', scheduleZaloAutoSave);
     });
 
+    // Toggle show/hide Zalo Bot API Key
+    const btnToggleKey = document.getElementById('btnToggleZaloBotKey');
+    const botKeyInput = document.getElementById('zaloBotKeyInput');
+    if (btnToggleKey && botKeyInput) {
+        btnToggleKey.addEventListener('click', () => {
+            const isHidden = botKeyInput.type === 'password';
+            botKeyInput.type = isHidden ? 'text' : 'password';
+            const icon = btnToggleKey.querySelector('i');
+            if (icon) icon.className = isHidden ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
+        });
+    }
+
     // Send Test Zalo
     const btnZalo = document.getElementById('btnSendTestZalo');
     if (btnZalo) {
@@ -353,13 +365,15 @@ async function persistZaloConfig(showFeedback = false) {
             }
         }
     } catch (err) {
+        const msg = err.message || err;
         if (showFeedback) {
-            const msg = err.message || err;
             if (typeof window.showError === 'function') {
                 window.showError('Lỗi lưu cấu hình Zalo: ' + msg, 'Lỗi');
             } else {
                 alert('Lỗi lưu cấu hình Zalo: ' + msg);
             }
+        } else {
+            showToast('Không thể tự động lưu cấu hình Zalo: ' + msg, 'warning');
         }
     }
 }
@@ -370,6 +384,11 @@ function scheduleZaloAutoSave() {
 }
 
 async function handleSendTestZalo() {
+    if (zaloSaveTimer) {
+        clearTimeout(zaloSaveTimer);
+        zaloSaveTimer = null;
+        persistZaloConfig(false);
+    }
     const btnZalo = document.getElementById('btnSendTestZalo');
     const feedbackEl = document.getElementById('zaloFeedbackMsg');
     const targetType = document.getElementById('zaloTypeSelect')?.value || 'BOT_API';

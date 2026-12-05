@@ -1,4 +1,4 @@
-﻿
+
 from datetime import datetime, timedelta
 import os
 from pathlib import Path
@@ -14,7 +14,7 @@ from backend.app.core.timezone_utils import get_now
 from services.excel_exporter import excel_exporter
 from services.notification import notification_service
 from services.zalo_service import zalo_service
-from config.zalo_runtime_store import save_runtime_zalo
+from config.zalo_runtime_store import save_runtime_zalo, sync_runtime_zalo
 from config.notification_settings_store import save_notification_settings, DEFAULT_SETTINGS
 from services.scheduler import attendance_scheduler
 from backend.app.schemas.report_schemas import (
@@ -84,6 +84,7 @@ async def get_distribution_status():
 @router.post("/send-zalo")
 async def send_zalo_report(req: ZaloTestRequest, request: Request, _admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     """Gửi tin nhắn báo cáo điểm danh qua Zalo (chỉ admin)."""
+    sync_runtime_zalo(settings)
     check_rate_limit("action", f"sendzalo:{client_ip(request)}", limit=10, window_seconds=120)
     # Allowlist: host từ biến môi trường ZALO_ALLOWED_HOSTS + host tích hợp sẵn trong cấu hình admin đã lưu
     allowed_hosts = {h.strip().lower() for h in (settings.ZALO_ALLOWED_HOSTS or "").split(",") if h.strip()}
@@ -214,6 +215,7 @@ async def get_zalo_status():
 @router.get("/zalo-config")
 async def get_zalo_config(_admin: User = Depends(require_admin)):
     """Lấy toàn bộ cấu hình Zalo để nạp lên giao diện quản trị (chỉ admin)."""
+    sync_runtime_zalo(settings)
     return {
         "success": True,
         "config": {
